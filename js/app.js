@@ -6,6 +6,7 @@ const screens = {
   context: document.getElementById("contextScreen"),
   module: document.getElementById("moduleScreen"),
   rota: document.getElementById("rotaScreen"),
+  radar: document.getElementById("radarScreen"),
   protocolos: document.getElementById("protocolosScreen"),
 };
 
@@ -19,6 +20,7 @@ const state = {
 
 const modules = {
   rota: { label: "Rota do Ponto" },
+  radar: { label: "Radar do Ponto" },
   protocolos: { label: "07 Protocolos do Cometa Azul" },
 };
 
@@ -48,6 +50,109 @@ const rotaSteps = [
     name: "proxima_bola",
     label: "Próxima",
     progress: "próxima bola desejada",
+  },
+];
+
+const radarFields = [
+  { name: "golpe", label: "Golpe" },
+  { name: "resultado_erro", label: "Erro" },
+  { name: "bola_recebida", label: "Bola" },
+  { name: "estado_atleta", label: "Estado" },
+  { name: "intencao", label: "Intenção" },
+  { name: "causa_provavel", label: "Causa provável" },
+  { name: "gatilho_mental", label: "Gatilho" },
+  { name: "ajuste", label: "Ajuste" },
+];
+
+const radarFieldLabels = {
+  golpe: "Golpe",
+  resultado_erro: "Erro",
+  bola_recebida: "Bola",
+  estado_atleta: "Estado",
+  intencao: "Intenção",
+  causa_provavel: "Causa provável",
+  gatilho_mental: "Gatilho",
+  ajuste: "Ajuste",
+};
+
+const radarPresets = [
+  {
+    title: "FH no fundo",
+    fields: {
+      golpe: ["fh"],
+      resultado_erro: ["fora_fundo"],
+      bola_recebida: ["funda"],
+      estado_atleta: ["equilibrado", "atrasado"],
+      intencao: ["construir"],
+      causa_provavel: ["movimentacao"],
+      gatilho_mental: ["ponto_importante"],
+      ajuste: ["construir_antes"],
+    },
+  },
+  {
+    title: "FH na rede",
+    fields: {
+      golpe: ["fh"],
+      resultado_erro: ["rede"],
+      bola_recebida: ["baixa"],
+      estado_atleta: ["pressionado"],
+      intencao: ["acelerar"],
+      causa_provavel: ["pressa"],
+      gatilho_mental: ["depois_erro_facil"],
+      ajuste: ["profundidade_centro"],
+    },
+  },
+  {
+    title: "BH no fundo",
+    fields: {
+      golpe: ["bh"],
+      resultado_erro: ["fora_fundo"],
+      bola_recebida: ["funda"],
+      estado_atleta: ["atrasado"],
+      intencao: ["construir"],
+      causa_provavel: ["movimentacao"],
+      gatilho_mental: ["inicio_lento"],
+      ajuste: ["ajuste_pernas"],
+    },
+  },
+  {
+    title: "BH na rede",
+    fields: {
+      golpe: ["bh"],
+      resultado_erro: ["rede"],
+      bola_recebida: ["baixa"],
+      estado_atleta: ["pressionado"],
+      intencao: ["acelerar"],
+      causa_provavel: ["execucao"],
+      gatilho_mental: ["ponto_importante"],
+      ajuste: ["alvo_maior"],
+    },
+  },
+  {
+    title: "Devolução na rede",
+    fields: {
+      golpe: ["devolucao"],
+      resultado_erro: ["rede"],
+      bola_recebida: ["rapida"],
+      estado_atleta: ["atrasado"],
+      intencao: ["construir"],
+      causa_provavel: ["pressa"],
+      gatilho_mental: ["ponto_importante"],
+      ajuste: ["alvo_maior"],
+    },
+  },
+  {
+    title: "Voleio no corredor",
+    fields: {
+      golpe: ["voleio"],
+      resultado_erro: ["fora_lateral"],
+      bola_recebida: ["curta"],
+      estado_atleta: ["confortavel"],
+      intencao: ["finalizar"],
+      causa_provavel: ["alvo"],
+      gatilho_mental: ["ponto_importante"],
+      ajuste: ["alvo_maior"],
+    },
   },
 ];
 
@@ -190,15 +295,35 @@ function getAll(formData, name) {
 }
 
 function prettyValue(value) {
-  return String(value || "")
-    .replaceAll("_", " ")
-    .replace("rapida", "rápida")
-    .replace("nao", "não")
-    .replace("nao pensei", "não pensei")
-    .replace("reconstrui", "reconstruí")
-    .replace("angulo", "ângulo")
-    .replace("forcar erro", "forçar erro")
-    .trim();
+  const raw = String(value || "").replaceAll("_", " ").trim();
+  const map = {
+    rapida: "rápida",
+    nao: "não",
+    "nao pensei": "não pensei",
+    reconstrui: "reconstruí",
+    angulo: "ângulo",
+    devolucao: "devolução",
+    "fora fundo": "fora no fundo",
+    "fora lateral": "fora na lateral",
+    "duplo erro": "duplo erro",
+    "erro de escolha": "erro de escolha",
+    "longe bola": "longe da bola",
+    confortavel: "confortável",
+    movimentacao: "movimentação",
+    "ponto importante": "ponto importante",
+    "depois erro facil": "após erro fácil",
+    "inicio lento": "início lento",
+    "adversario passador": "adversário passador",
+    reclamacao: "reclamação",
+    "construir antes": "construir antes",
+    "alvo maior": "alvo maior",
+    "profundidade centro": "profundidade no centro",
+    "ajuste pernas": "ajuste de pernas",
+    "protocolo mental": "protocolo mental",
+    fh: "FH",
+    bh: "BH",
+  };
+  return map[raw] || raw;
 }
 
 function prettyValues(values) {
@@ -217,6 +342,73 @@ function formatTime(iso) {
   }
 }
 
+function normalizeText(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .trim()
+    .toLowerCase();
+}
+
+function findRadarPresetByTitle(title) {
+  const normalized = normalizeText(title);
+  return radarPresets.find((preset) => normalizeText(preset.title) === normalized);
+}
+
+function applyRadarPreset(preset) {
+  const form = $("#radarForm");
+  if (!form || !preset) return;
+  radarFields.forEach((field) => {
+    setCheckedValues(form, field.name, preset.fields[field.name] || []);
+  });
+  updateRadarView();
+}
+
+function recordSvgIcon(modulo) {
+  if (modulo === "rota") {
+    return `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="10" width="34" height="28" rx="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M24 10v28" stroke="currentColor" stroke-width="1.8" opacity=".7"/><path d="M12 31c8-4 16-9 24-16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><circle cx="16" cy="29" r="2.4" fill="currentColor"/></svg>`;
+  }
+  if (modulo === "radar") {
+    return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="24" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".8"/><path d="M24 24L34 16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="34" cy="16" r="3" fill="currentColor"/></svg>`;
+  }
+  return `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7l4.7 10.1L40 18.7l-8 7.6 1.9 11.3L24 32.3 14.1 37.6 16 26.3 8 18.7l11.3-1.6z" fill="currentColor"/></svg>`;
+}
+
+function recordLineIcon(moduleName, key) {
+  const icons = {
+    rota: {
+      bola_recebida: `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="10" r="2.2" fill="currentColor"/></svg>`,
+      intencao: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 14h4V8H4zm8 0h4V5h-4z" fill="currentColor"/></svg>`,
+      jogada: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 14c5-2 8-5 14-10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="5" cy="13" r="1.8" fill="currentColor"/></svg>`,
+      resposta_adversario: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      decisao_seguinte: `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 6v5l3 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+      proxima_bola: `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="6" cy="10" r="2" fill="currentColor"/><path d="M9 10h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M13 6l3 4-3 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    },
+    radar: {
+      golpe: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 14c4-2 7-4 12-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="5" cy="13" r="1.8" fill="currentColor"/></svg>`,
+      resultado_erro: `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 10h10" stroke="currentColor" stroke-width="1.6"/></svg>`,
+      bola_recebida: `<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="4" width="16" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="13" cy="10" r="2.2" fill="currentColor"/></svg>`,
+      estado_atleta: `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="6" r="2" fill="currentColor"/><path d="M10 8v5M6 18l4-5 4 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      intencao: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15h4V9H3zm5 0h4V6H8zm5 0h4V3h-4z" fill="currentColor"/></svg>`,
+      causa_provavel: `<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="10" r="2.2" fill="currentColor"/></svg>`,
+      gatilho_mental: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l2.1 4.3L17 8l-3.5 3.2.8 4.8L10 13.7 5.7 16l.8-4.8L3 8l4.9-.7z" fill="currentColor"/></svg>`,
+      ajuste: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10l3 3 9-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+    },
+    protocolo: {
+      default: `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3l1.9 3.9 4.3.6-3.1 3 .7 4.2-3.8-2-3.8 2 .7-4.2-3.1-3 4.3-.6z" fill="currentColor"/></svg>`,
+    },
+  };
+  return icons[moduleName]?.[key] || icons[moduleName]?.default || icons.protocolo.default;
+}
+
+function summaryRow(label, value, moduleName, key) {
+  return `<div><dt><span class="line-icon line-icon-${moduleName}">${recordLineIcon(moduleName, key)}</span><span>${label}</span></dt><dd>${value}</dd></div>`;
+}
+
+function protocolMiniRow(label, value) {
+  return `<div class="protocol-mini ${value > 0 ? "active" : ""}"><span class="protocol-mini-name"><i class="line-icon line-icon-protocolo">${recordLineIcon("protocolo", "default")}</i><span>${label}</span></span><b>${value}%</b></div>`;
+}
+
 function firstProtocolSummary(record) {
   const selected = record.protocolos || [];
   if (!selected.length) return "Nenhum protocolo marcado";
@@ -232,21 +424,26 @@ function renderRotaRecordCard(record) {
   const r = record.respostas || {};
   return `
     <button class="record-card record-route-card" type="button" data-record-id="${record.id}">
-      <div class="record-card-top">
-        <div><span class="eyebrow">JAR</span><strong>${record.moduloLabel} • ${kindLabel(record.tipo)}</strong></div>
-        <small>${formatTime(record.criadoEm)}</small>
+      <div class="record-headline">
+        <div class="record-leading-icon icon-jar">${recordSvgIcon("rota")}</div>
+        <div class="record-card-body">
+          <div class="record-card-top">
+            <div><span class="eyebrow">JAR</span><strong>${record.moduloLabel} • ${kindLabel(record.tipo)}</strong></div>
+            <small>${formatTime(record.criadoEm)}</small>
+          </div>
+          <p class="record-title">${record.titulo || "Registro sem título"}</p>
+        </div>
       </div>
-      <p class="record-title">${record.titulo || "Registro sem título"}</p>
       <div class="mini-route-line compact">
         <span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span>
       </div>
       <dl class="route-summary record-summary">
-        <div><dt>Bola Recebida</dt><dd>${prettyValues(r.bola_recebida)}</dd></div>
-        <div><dt>Minha Intenção</dt><dd>${prettyValues(r.intencao)}</dd></div>
-        <div><dt>Minha Jogada</dt><dd>${prettyValues(r.jogada)}</dd></div>
-        <div><dt>Resposta do Adversário</dt><dd>${prettyValues(r.resposta_adversario)}</dd></div>
-        <div><dt>Entendi a decisão do Adversário?</dt><dd>${prettyValues(r.decisao_seguinte)}</dd></div>
-        <div><dt>Recebi a bola que queria?</dt><dd>${prettyValues(r.proxima_bola)}</dd></div>
+        ${summaryRow("Bola Recebida", prettyValues(r.bola_recebida), "rota", "bola_recebida")}
+        ${summaryRow("Minha Intenção", prettyValues(r.intencao), "rota", "intencao")}
+        ${summaryRow("Minha Jogada", prettyValues(r.jogada), "rota", "jogada")}
+        ${summaryRow("Resposta do Adversário", prettyValues(r.resposta_adversario), "rota", "resposta_adversario")}
+        ${summaryRow("Entendi a decisão do Adversário?", prettyValues(r.decisao_seguinte), "rota", "decisao_seguinte")}
+        ${summaryRow("Recebi a bola que queria?", prettyValues(r.proxima_bola), "rota", "proxima_bola")}
       </dl>
     </button>`;
 }
@@ -258,20 +455,76 @@ function renderProtocolRecordCard(record) {
     .map((p) => {
       const found = map.get(p.id);
       const value = found ? Number(found.percentual || 0) : 0;
-      return `<div class="protocol-mini ${value > 0 ? "active" : ""}"><span>${p.nome}</span><b>${value}%</b></div>`;
+      return protocolMiniRow(p.nome, value);
     })
     .join("");
 
   return `
     <button class="record-card record-comet-card" type="button" data-record-id="${record.id}">
-      <div class="record-card-top">
-        <div><span class="eyebrow">Mental</span><strong>${record.moduloLabel} • ${kindLabel(record.tipo)}</strong></div>
-        <small>${formatTime(record.criadoEm)}</small>
+      <div class="record-headline">
+        <div class="record-leading-icon icon-mental">${recordSvgIcon("protocolos")}</div>
+        <div class="record-card-body">
+          <div class="record-card-top">
+            <div><span class="eyebrow">MENTAL</span><strong>${record.moduloLabel} • ${kindLabel(record.tipo)}</strong></div>
+            <small>${formatTime(record.criadoEm)}</small>
+          </div>
+          <p class="record-title">${record.titulo || "Registro sem título"}</p>
+        </div>
       </div>
-      <p class="record-title">${record.titulo || "Registro sem título"}</p>
       <p class="record-hint">${firstProtocolSummary(record)}</p>
       <div class="protocol-record-grid">${protocolRows}</div>
     </button>`;
+}
+
+
+function renderRadarRecordCard(record) {
+  const r = record.respostas || {};
+  const primary = [
+    prettyValues(r.golpe),
+    prettyValues(r.resultado_erro),
+    prettyValues(r.causa_provavel),
+  ].filter((item) => item && item !== "—").join(" • ");
+
+  return `
+    <button class="record-card record-radar-card" type="button" data-record-id="${record.id}">
+      <div class="record-headline">
+        <div class="record-leading-icon icon-ajustes">${recordSvgIcon("radar")}</div>
+        <div class="record-card-body">
+          <div class="record-card-top">
+            <div><span class="eyebrow">AJUSTES</span><strong>Análise de Erros • ${kindLabel(record.tipo)}</strong></div>
+            <small>${formatTime(record.criadoEm)}</small>
+          </div>
+          <p class="record-title">${record.titulo || "Registro sem título"}</p>
+        </div>
+      </div>
+      <p class="record-hint">${primary || "Erro percebido ainda sem padrão definido"}</p>
+      <dl class="route-summary record-summary radar-record-summary">
+        ${summaryRow("Golpe", prettyValues(r.golpe), "radar", "golpe")}
+        ${summaryRow("Erro", prettyValues(r.resultado_erro), "radar", "resultado_erro")}
+        ${summaryRow("Bola", prettyValues(r.bola_recebida), "radar", "bola_recebida")}
+        ${summaryRow("Estado", prettyValues(r.estado_atleta), "radar", "estado_atleta")}
+        ${summaryRow("Intenção", prettyValues(r.intencao), "radar", "intencao")}
+        ${summaryRow("Causa", prettyValues(r.causa_provavel), "radar", "causa_provavel")}
+        ${summaryRow("Gatilho", prettyValues(r.gatilho_mental), "radar", "gatilho_mental")}
+        ${summaryRow("Ajuste", prettyValues(r.ajuste), "radar", "ajuste")}
+      </dl>
+    </button>`;
+}
+
+function buildRadarHypothesis(respostas = {}) {
+  const golpe = prettyValues(respostas.golpe);
+  const erro = prettyValues(respostas.resultado_erro);
+  const bola = prettyValues(respostas.bola_recebida);
+  const estado = prettyValues(respostas.estado_atleta);
+  const intencao = prettyValues(respostas.intencao);
+  const causa = prettyValues(respostas.causa_provavel);
+  const ajuste = prettyValues(respostas.ajuste);
+
+  if ([golpe, erro, causa, ajuste].every((item) => item === "—")) {
+    return "Preencha os campos para formar uma hipótese de treino.";
+  }
+
+  return `Hipótese: o erro ${erro !== "—" ? erro : "percebido"}${golpe !== "—" ? ` em ${golpe}` : ""} aparece quando a bola chega ${bola !== "—" ? bola : "em condição difícil"} e o atleta está ${estado !== "—" ? estado : "sem leitura clara"}. A intenção foi ${intencao !== "—" ? intencao : "não definida"}; a causa provável é ${causa !== "—" ? causa : "a confirmar"}. Ajuste sugerido: ${ajuste !== "—" ? ajuste : "registrar novamente após o próximo treino"}.`;
 }
 
 function renderRecords() {
@@ -285,11 +538,11 @@ function renderRecords() {
     return;
   }
   list.innerHTML = records
-    .map((record) =>
-      record.modulo === "protocolos"
-        ? renderProtocolRecordCard(record)
-        : renderRotaRecordCard(record),
-    )
+    .map((record) => {
+      if (record.modulo === "protocolos") return renderProtocolRecordCard(record);
+      if (record.modulo === "radar") return renderRadarRecordCard(record);
+      return renderRotaRecordCard(record);
+    })
     .join("");
 }
 
@@ -503,6 +756,69 @@ function resetRotaForm() {
   updateRotaView();
 }
 
+
+function updateRadarView() {
+  const form = $("#radarForm");
+  if (!form) return;
+  const fd = new FormData(form);
+  const respostas = {};
+  radarFields.forEach((field, index) => {
+    respostas[field.name] = getAll(fd, field.name);
+    const item = $(`#radarSummary div:nth-child(${index + 1}) dd`);
+    if (item) item.textContent = prettyValues(respostas[field.name]);
+  });
+  const hypothesis = $("#radarHypothesis");
+  if (hypothesis) hypothesis.textContent = buildRadarHypothesis(respostas);
+}
+
+function resetRadarForm() {
+  const form = $("#radarForm");
+  if (!form) return;
+  form.reset();
+  const titleField = $("#radarTitle");
+  if (titleField) titleField.value = "";
+  $("#radarObs").value = $("#radarObs").defaultValue;
+  $$('#radarForm input[type="checkbox"]').forEach((input) => {
+    input.checked = false;
+  });
+  updateRadarView();
+}
+
+function loadRadarRecord(record) {
+  resetRadarForm();
+  state.editingRecordId = record.id;
+  state.selectedModule = "radar";
+  state.selectedKind = record.tipo;
+  state.selectedDate = record.data;
+  $("#entryDate").value = record.data;
+  $("#radarTitle").value = record.titulo || "";
+  const respostas = record.respostas || {};
+  const form = $("#radarForm");
+  radarFields.forEach((field) =>
+    setCheckedValues(form, field.name, respostas[field.name] || []),
+  );
+  $("#radarObs").value = record.observacao || $("#radarObs").defaultValue;
+  updateRadarView();
+  showScreen("radar");
+}
+
+function setupRadarHelpers() {
+  const form = $("#radarForm");
+  if (!form) return;
+  form.addEventListener("change", updateRadarView);
+
+  const titleField = $("#radarTitle");
+  if (titleField) {
+    const maybeApplyPreset = () => {
+      const preset = findRadarPresetByTitle(titleField.value);
+      if (preset) applyRadarPreset(preset);
+    };
+    titleField.addEventListener("input", maybeApplyPreset);
+    titleField.addEventListener("change", maybeApplyPreset);
+    titleField.addEventListener("blur", maybeApplyPreset);
+  }
+}
+
 function resetProtocolosForm() {
   $("#protocolosForm").reset();
   renderProtocolos();
@@ -560,6 +876,7 @@ function openRecord(recordId) {
   const record = AvelitrixStore.byId(recordId);
   if (!record) return;
   if (record.modulo === "protocolos") loadProtocolosRecord(record);
+  else if (record.modulo === "radar") loadRadarRecord(record);
   else loadRotaRecord(record);
 }
 
@@ -612,6 +929,7 @@ function setupNavigation() {
         return;
       }
       if (state.selectedModule === "rota") resetRotaForm();
+      if (state.selectedModule === "radar") resetRadarForm();
       if (state.selectedModule === "protocolos") resetProtocolosForm();
       showScreen(state.selectedModule);
     });
@@ -636,6 +954,7 @@ function setupNavigation() {
 
     if (
       screens.rota.classList.contains("active") ||
+      screens.radar.classList.contains("active") ||
       screens.protocolos.classList.contains("active")
     ) {
       if (state.editingRecordId) {
@@ -695,6 +1014,41 @@ function setupForms() {
     await AvelitrixStore.save(record);
     state.editingRecordId = null;
     resetRotaForm();
+    renderRecords();
+    showScreen("home");
+  });
+
+
+  $("#radarForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fd = new FormData(form);
+    const existing = state.editingRecordId
+      ? AvelitrixStore.byId(state.editingRecordId)
+      : null;
+    const respostas = {};
+    radarFields.forEach((field) => {
+      respostas[field.name] = getAll(fd, field.name);
+    });
+    const record = {
+      id: existing?.id || uniqueId(),
+      modulo: "radar",
+      moduloLabel: modules.radar.label,
+      tipo: state.selectedKind,
+      data: state.selectedDate,
+      criadoEm: existing?.criadoEm || new Date().toISOString(),
+      atualizadoEm: new Date().toISOString(),
+      titulo: String(fd.get("titulo") || "").trim(),
+      respostas,
+      hipotese: buildRadarHypothesis(respostas),
+      observacao: cleanExample(
+        String(fd.get("observacao") || ""),
+        $("#radarObs"),
+      ),
+    };
+    await AvelitrixStore.save(record);
+    state.editingRecordId = null;
+    resetRadarForm();
     renderRecords();
     showScreen("home");
   });
@@ -762,4 +1116,6 @@ setupNavigation();
 setupExampleFields();
 setupForms();
 setupRotaHelpers();
+setupRadarHelpers();
 updateRotaView();
+updateRadarView();

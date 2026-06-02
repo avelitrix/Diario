@@ -81,6 +81,12 @@
             <span class="module-subtitle">JAR • CAF • caminho do ponto</span>
           </button>
 
+          <button class="module-card module-radar" data-module="radar" type="button">
+            <span class="module-icon">◎</span>
+            <span class="module-title">Radar do Ponto</span>
+            <span class="module-subtitle">erros percebidos • causa provável • ajuste</span>
+          </button>
+
           <button class="module-card module-cometa" data-module="protocolos" type="button">
             <span class="module-icon">✦</span>
             <span class="module-title">07 Protocolos do Cometa Azul</span>
@@ -225,6 +231,157 @@
           <textarea id="rotaObs" name="observacao" data-example="true">Exemplo: recebi bola funda, tentei acelerar cedo demais e não preparei a próxima bola.</textarea>
 
           <button class="primary-btn rota-btn" type="submit">Salvar Rota do Ponto</button>
+        </form>
+      </section>
+
+      <section id="radarScreen" class="screen module-page radar-page">
+        <div class="module-header radar-header">
+          <div>
+            <p class="eyebrow">Radar do Ponto</p>
+            <h2>Mapa dos erros percebidos</h2>
+            <p class="muted">Registre a impressão do atleta e transforme o erro em pista de treino.</p>
+          </div>
+          <span class="radar-badge">Erro → causa → ajuste</span>
+        </div>
+
+        <form id="radarForm" class="form-card radar-card">
+          <div class="quick-field quick-field-radar">
+            <label for="radarTitle">Nome curto do registro</label>
+            <input id="radarTitle" name="titulo" type="text" list="radarPresetList" placeholder="Escolha um erro frequente ou escreva o seu..." autocomplete="off" />
+            <datalist id="radarPresetList">
+              <option value="FH no fundo"></option>
+              <option value="FH na rede"></option>
+              <option value="BH no fundo"></option>
+              <option value="BH na rede"></option>
+              <option value="Devolução na rede"></option>
+              <option value="Voleio no corredor"></option>
+            </datalist>
+            <small class="field-help">Se você escolher um dos 6 erros mais frequentes, o sistema preencherá automaticamente os 8 campos do Radar.</small>
+          </div>
+
+          <div class="radar-layout">
+            <div class="radar-fields">
+              <fieldset class="choice-block radar-block" data-name="golpe">
+                <legend><span>1</span> Golpe mais associado</legend>
+                <p class="step-question">Em qual golpe o erro apareceu?</p>
+                <div class="route-chip-grid five radar-visual-grid">
+                  <label class="route-chip radar-chip"><input type="checkbox" name="golpe" value="saque" /><span class="radar-stroke-icon serve"></span><strong>Saque</strong><small>primeiro ou segundo</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="golpe" value="devolucao" /><span class="radar-stroke-icon return"></span><strong>Devolução</strong><small>retorno de saque</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="golpe" value="fh" /><span class="radar-stroke-icon fh"></span><strong>FH</strong><small>ataque de forehand</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="golpe" value="bh" /><span class="radar-stroke-icon bh"></span><strong>BH</strong><small>ataque de backhand</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="golpe" value="voleio" /><span class="radar-stroke-icon volley"></span><strong>Voleio</strong><small>fechamento na rede</small></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="choice-block radar-block" data-name="resultado_erro">
+                <legend><span>2</span> Resultado do erro</legend>
+                <p class="step-question">O que aconteceu com a bola?</p>
+                <div class="route-chip-grid five radar-visual-grid">
+                  <label class="route-chip radar-chip"><input type="checkbox" name="resultado_erro" value="rede" /><span class="mini-court radar-court radar-net"></span><strong>Rede</strong><small>bola morreu antes</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="resultado_erro" value="fora_fundo" /><span class="mini-court radar-court radar-long"></span><strong>Fora no fundo</strong><small>passou demais</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="resultado_erro" value="fora_lateral" /><span class="mini-court radar-court radar-wide"></span><strong>Fora lateral</strong><small>alvo estreito</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="resultado_erro" value="duplo_erro" /><span class="mini-court radar-court radar-double"></span><strong>Duplo erro</strong><small>dois saques perdidos</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="resultado_erro" value="erro_de_escolha" /><span class="mini-court radar-court radar-choice"></span><strong>Escolha ruim</strong><small>decisão do ponto</small></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="choice-block radar-block" data-name="bola_recebida">
+                <legend><span>3</span> Bola recebida</legend>
+                <p class="step-question">Que tipo de bola gerou mais dificuldade?</p>
+                <div class="route-chip-grid radar-visual-grid">
+                  <label class="route-chip radar-chip"><input type="checkbox" name="bola_recebida" value="curta" /><span class="mini-court court-short"></span><strong>Curta</strong><small>pediu entrada</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="bola_recebida" value="funda" /><span class="mini-court court-deep"></span><strong>Funda</strong><small>empurrou atrás</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="bola_recebida" value="alta" /><span class="mini-court court-high"></span><strong>Alta</strong><small>arco alto</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="bola_recebida" value="baixa" /><span class="mini-court court-low"></span><strong>Baixa</strong><small>pediu ajuste</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="bola_recebida" value="rapida" /><span class="mini-court court-fast"></span><strong>Rápida</strong><small>pouco tempo</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="bola_recebida" value="lenta" /><span class="mini-court court-slow"></span><strong>Lenta</strong><small>mais tempo</small></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="choice-block radar-block" data-name="estado_atleta">
+                <legend><span>4</span> Estado do atleta</legend>
+                <p class="step-question">Como eu estava no momento do erro?</p>
+                <div class="route-chip-grid five radar-visual-grid">
+                  <label class="route-chip radar-chip"><input type="checkbox" name="estado_atleta" value="equilibrado" /><span class="radar-state-icon balanced"></span><strong>Equilibrado</strong><small>com base</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="estado_atleta" value="atrasado" /><span class="radar-state-icon late"></span><strong>Atrasado</strong><small>sem tempo</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="estado_atleta" value="longe_bola" /><span class="radar-state-icon far"></span><strong>Longe da bola</strong><small>mal posicionado</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="estado_atleta" value="pressionado" /><span class="radar-state-icon pressure"></span><strong>Pressionado</strong><small>sem conforto</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="estado_atleta" value="confortavel" /><span class="radar-state-icon comfort"></span><strong>Confortável</strong><small>tinha escolha</small></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="choice-block radar-block" data-name="intencao">
+                <legend><span>5</span> Intenção</legend>
+                <p class="step-question">O que eu estava tentando fazer?</p>
+                <div class="route-chip-grid four radar-visual-grid">
+                  <label class="route-chip radar-chip"><input type="checkbox" name="intencao" value="defender" /><span class="icon-shape shield"></span><strong>Defender</strong><small>ganhar tempo</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="intencao" value="construir" /><span class="icon-shape build"></span><strong>Construir</strong><small>preparar vantagem</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="intencao" value="acelerar" /><span class="icon-shape accel"></span><strong>Acelerar</strong><small>pressionar</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="intencao" value="finalizar" /><span class="icon-shape target"></span><strong>Finalizar</strong><small>encerrar ponto</small></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="choice-block radar-block" data-name="causa_provavel">
+                <legend><span>6</span> Causa provável</legend>
+                <p class="step-question">Qual foi o motivo mais provável?</p>
+                <div class="route-chip-grid five radar-visual-grid">
+                  <label class="route-chip radar-chip"><input type="checkbox" name="causa_provavel" value="execucao" /><span class="radar-cause-icon exec"></span><strong>Execução</strong><small>golpe saiu mal</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="causa_provavel" value="alvo" /><span class="radar-cause-icon aim"></span><strong>Alvo</strong><small>margem pequena</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="causa_provavel" value="pressa" /><span class="radar-cause-icon rush"></span><strong>Pressa</strong><small>decidiu cedo</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="causa_provavel" value="movimentacao" /><span class="radar-cause-icon feet"></span><strong>Movimentação</strong><small>ajuste de pés</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="causa_provavel" value="emocional" /><span class="radar-cause-icon emotion"></span><strong>Emocional</strong><small>placar ou raiva</small></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="choice-block radar-block" data-name="gatilho_mental">
+                <legend><span>7</span> Gatilho mental</legend>
+                <p class="step-question">Em que momento o erro apareceu?</p>
+                <div class="route-chip-grid five radar-visual-grid">
+                  <label class="route-chip radar-chip"><input type="checkbox" name="gatilho_mental" value="ponto_importante" /><span class="radar-trigger-icon important"></span><strong>Ponto importante</strong><small>pressão</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="gatilho_mental" value="depois_erro_facil" /><span class="radar-trigger-icon repeat"></span><strong>Após erro fácil</strong><small>carregou o ponto</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="gatilho_mental" value="inicio_lento" /><span class="radar-trigger-icon cold"></span><strong>Início lento</strong><small>entrada fria</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="gatilho_mental" value="adversario_passador" /><span class="radar-trigger-icon wall"></span><strong>Adversário passador</strong><small>impaciência</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="gatilho_mental" value="reclamacao" /><span class="radar-trigger-icon complain"></span><strong>Reclamação</strong><small>perda de atenção</small></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="choice-block radar-block" data-name="ajuste">
+                <legend><span>8</span> Ajuste sugerido</legend>
+                <p class="step-question">O que devo fazer da próxima vez?</p>
+                <div class="route-chip-grid five radar-visual-grid">
+                  <label class="route-chip radar-chip"><input type="checkbox" name="ajuste" value="construir_antes" /><span class="radar-adjust-icon buildfirst"></span><strong>Construir antes</strong><small>não acelerar cedo</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="ajuste" value="alvo_maior" /><span class="radar-adjust-icon targetbig"></span><strong>Alvo maior</strong><small>mais margem</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="ajuste" value="profundidade_centro" /><span class="radar-adjust-icon centerdeep"></span><strong>Profundidade no centro</strong><small>organizar ponto</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="ajuste" value="ajuste_pernas" /><span class="radar-adjust-icon feet"></span><strong>Ajuste de pernas</strong><small>chegar melhor</small></label>
+                  <label class="route-chip radar-chip"><input type="checkbox" name="ajuste" value="protocolo_mental" /><span class="radar-adjust-icon mental"></span><strong>Protocolo mental</strong><small>regular emoção</small></label>
+                </div>
+              </fieldset>
+            </div>
+
+            <aside class="radar-summary-card" aria-live="polite">
+              <p class="eyebrow">Ajustes</p>
+              <h3>Sua análise está sendo montada</h3>
+              <div class="mini-route-line">
+                <span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span><i></i><span></span>
+              </div>
+              <dl class="route-summary radar-summary" id="radarSummary">
+                <div><dt>Golpe</dt><dd>—</dd></div>
+                <div><dt>Erro</dt><dd>—</dd></div>
+                <div><dt>Bola</dt><dd>—</dd></div>
+                <div><dt>Estado</dt><dd>—</dd></div>
+                <div><dt>Intenção</dt><dd>—</dd></div>
+                <div><dt>Causa</dt><dd>—</dd></div>
+                <div><dt>Gatilho</dt><dd>—</dd></div>
+                <div><dt>Ajuste</dt><dd>—</dd></div>
+              </dl>
+              <p class="radar-hypothesis" id="radarHypothesis">Preencha os campos para formar uma hipótese de treino.</p>
+            </aside>
+          </div>
+
+          <label class="text-area-label" for="radarObs">Observação opcional</label>
+          <textarea id="radarObs" name="observacao" data-example="true">Exemplo: achei que errei FH, mas o erro apareceu quando tentei acelerar bola funda estando atrasado.</textarea>
+
+          <button class="primary-btn radar-btn" type="submit">Salvar Radar do Ponto</button>
         </form>
       </section>
 
