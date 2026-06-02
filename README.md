@@ -61,3 +61,6 @@ Sugestão de tabela futura:
 - `titulo`
 - `payload` em JSONB
 - `criado_em`
+
+## site
+https://avelitrix.github.io/Diario/
