@@ -14,3 +14,44 @@ button,input,textarea{font:inherit}.app-shell{width:min(1180px,100%);margin:0 au
 
 /* v4 — cards clicáveis dos registros do dia */
 .records-list{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}.record-card{width:100%;border:1px solid var(--line);border-radius:24px;padding:16px;text-align:left;color:var(--text);cursor:pointer;transition:.2s var(--ease);box-shadow:var(--shadow);overflow:hidden;position:relative}.record-card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.38)}.record-card-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:8px}.record-card-top strong{display:block;margin-top:4px;font-size:1rem}.record-card-top small{color:var(--muted);font-weight:900}.record-title{font-weight:900;margin:4px 0 12px;color:#fff}.record-hint{margin:0 0 12px;color:var(--muted);font-size:.88rem}.record-route-card{background:linear-gradient(145deg,rgba(13,74,54,.78),rgba(3,23,21,.96))}.record-route-card:before{content:"";position:absolute;inset:auto -20% -35px 20%;height:70px;background:rgba(90,255,165,.24);filter:blur(30px)}.mini-route-line.compact{font-size:.62rem;margin:8px 0 10px}.record-summary{position:relative;z-index:1}.record-summary div{padding:9px 10px;background:rgba(255,255,255,.055)}.record-summary dd{font-size:.95rem}.record-comet-card{background:radial-gradient(circle at 92% 8%,rgba(255,215,109,.72),transparent 13%),linear-gradient(145deg,rgba(37,39,77,.86),rgba(9,38,98,.94) 55%,rgba(5,14,38,.98))}.record-comet-card:before{content:"✦";position:absolute;left:18px;top:18px;font-size:1.4rem;color:#fff;opacity:.9}.record-comet-card .record-card-top,.record-comet-card .record-title,.record-comet-card .record-hint,.record-comet-card .protocol-record-grid{position:relative;z-index:1}.protocol-record-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.protocol-mini{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.12);border-radius:13px;padding:9px;background:rgba(255,255,255,.055);color:#dbe5ff}.protocol-mini span{font-size:.72rem;font-weight:900}.protocol-mini b{font-size:.78rem;color:rgba(255,255,255,.72)}.protocol-mini.active{border-color:rgba(255,215,109,.65);background:rgba(255,215,109,.14);box-shadow:0 0 18px rgba(255,215,109,.16)}.protocol-mini.active b{color:var(--gold)}@media(max-width:780px){.records-list{grid-template-columns:1fr}.protocol-record-grid{grid-template-columns:1fr}.record-card{border-radius:20px}}
+
+
+/* V5 — Tela inicial como diário do dia */
+.diary-hero {
+  align-items: center;
+}
+
+.primary-ghost-btn {
+  border: 1px solid rgba(157, 255, 207, 0.38);
+  background: linear-gradient(135deg, rgba(27, 193, 123, 0.25), rgba(28, 155, 219, 0.16));
+  color: var(--text);
+  border-radius: 999px;
+  padding: 0.9rem 1.2rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: inset 0 0 18px rgba(118, 255, 198, 0.08);
+}
+
+.primary-ghost-btn:hover,
+.primary-ghost-btn:focus-visible {
+  border-color: rgba(157, 255, 207, 0.75);
+  box-shadow: 0 0 24px rgba(70, 221, 155, 0.22), inset 0 0 18px rgba(118, 255, 198, 0.14);
+}
+
+.home-records-panel {
+  margin-top: 1.2rem;
+}
+
+/* Impede menu nativo do navegador no toque longo dos protocolos no celular */
+.protocol-image-zone,
+.protocol-image-zone img,
+.protocol-card {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+.protocol-image-zone img {
+  pointer-events: none;
+}

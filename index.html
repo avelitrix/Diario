@@ -23,7 +23,27 @@
     </header>
 
     <main>
-      <section id="contextScreen" class="screen active">
+
+      <section id="homeScreen" class="screen active">
+        <div class="hero-card diary-hero">
+          <div>
+            <p class="eyebrow">Diário do dia</p>
+            <h2>Registros do dia</h2>
+            <p class="muted">Veja os registros já feitos nesta data ou crie um novo lançamento.</p>
+          </div>
+          <button class="primary-ghost-btn" id="newRecordBtn" type="button">+ Novo registro</button>
+        </div>
+
+        <section class="records-panel home-records-panel">
+          <div class="section-head">
+            <h3>Registros do dia</h3>
+            <button class="ghost-btn" id="exportDayBtn" type="button">Exportar JSON</button>
+          </div>
+          <div id="recordsList" class="records-list"></div>
+        </section>
+      </section>
+
+      <section id="contextScreen" class="screen">
         <div class="transition-card">
           <p class="eyebrow">Etapa 1</p>
           <h2>Este registro será de treino ou de jogo?</h2>
@@ -44,7 +64,7 @@
         </div>
       </section>
 
-      <section id="homeScreen" class="screen">
+      <section id="moduleScreen" class="screen">
         <div class="hero-card">
           <div>
             <p class="eyebrow">Etapa 2</p>
@@ -67,14 +87,6 @@
             <span class="module-subtitle">Recomeça • Sustenta • Confia</span>
           </button>
         </div>
-
-        <section class="records-panel">
-          <div class="section-head">
-            <h3>Registros do dia</h3>
-            <button class="ghost-btn" id="exportDayBtn" type="button">Exportar JSON</button>
-          </div>
-          <div id="recordsList" class="records-list"></div>
-        </section>
       </section>
 
       <section id="rotaScreen" class="screen module-page rota-page">
