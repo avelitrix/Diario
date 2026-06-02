@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Avelitrix | Diário de Bordo</title>
+  <meta name="description" content="Avelitrix — Diário de Bordo para registros rápidos de treino e jogo." />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="ghost-btn back-btn hidden" id="backBtn" aria-label="Voltar">←</button>
+      <div class="brand-block">
+        <p class="eyebrow">Diário de Bordo</p>
+        <h1>Avelitrix</h1>
+        <p id="currentContextLabel" class="context-label">Escolha primeiro se o registro é de treino ou jogo.</p>
+      </div>
+      <div class="date-card">
+        <label for="entryDate">Dia</label>
+        <input type="date" id="entryDate" />
+      </div>
+    </header>
+
+    <main>
+      <section id="contextScreen" class="screen active">
+        <div class="transition-card">
+          <p class="eyebrow">Etapa 1</p>
+          <h2>Este registro será de treino ou de jogo?</h2>
+          <p class="muted">Essa escolha vem antes dos módulos. Você pode criar mais de um registro no mesmo dia.</p>
+
+          <div class="context-options">
+            <button class="context-choice" data-kind="treino" type="button">
+              <span class="choice-emoji">🎾</span>
+              <strong>Treino</strong>
+              <small>sessão técnica, tática, física ou mental</small>
+            </button>
+            <button class="context-choice" data-kind="jogo" type="button">
+              <span class="choice-emoji">🏆</span>
+              <strong>Jogo</strong>
+              <small>partida, torneio ou desafio</small>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="homeScreen" class="screen">
+        <div class="hero-card">
+          <div>
+            <p class="eyebrow">Etapa 2</p>
+            <h2>Escolha o módulo do registro</h2>
+            <p class="muted">A ideia é preencher em até 2 minutos, logo após o treino ou jogo.</p>
+          </div>
+          <button class="ghost-btn small" id="changeKindBtn" type="button">Trocar treino/jogo</button>
+        </div>
+
+        <div class="module-grid" aria-label="Módulos disponíveis">
+          <button class="module-card module-rota" data-module="rota" type="button">
+            <span class="module-icon">⌁</span>
+            <span class="module-title">Rota do Ponto</span>
+            <span class="module-subtitle">JAR • CAF • caminho do ponto</span>
+          </button>
+
+          <button class="module-card module-cometa" data-module="protocolos" type="button">
+            <span class="module-icon">✦</span>
+            <span class="module-title">07 Protocolos do Cometa Azul</span>
+            <span class="module-subtitle">Recomeça • Sustenta • Confia</span>
+          </button>
+        </div>
+
+        <section class="records-panel">
+          <div class="section-head">
+            <h3>Registros do dia</h3>
+            <button class="ghost-btn" id="exportDayBtn" type="button">Exportar JSON</button>
+          </div>
+          <div id="recordsList" class="records-list"></div>
+        </section>
+      </section>
+
+      <section id="rotaScreen" class="screen module-page rota-page">
+        <div class="module-header rota-header">
+          <div>
+            <p class="eyebrow">Rota do Ponto</p>
+            <h2>Check-out da Rota do Ponto</h2>
+            <p class="muted">Percorra as seis etapas. A tela monta a rota em tempo real.</p>
+          </div>
+          <div class="mode-switch">
+            <span>Modo guiado</span>
+            <label class="switch">
+              <input type="checkbox" id="guidedMode" checked />
+              <b></b>
+            </label>
+          </div>
+        </div>
+
+        <form id="rotaForm" class="form-card rota-card guided-mode">
+          <div class="quick-field">
+            <label for="rotaTitle">Nome curto do registro</label>
+            <input id="rotaTitle" name="titulo" type="text" placeholder="Ex.: ponto longo do treino, game decisivo, tie-break..." />
+          </div>
+
+          <div class="route-progress-panel">
+            <div class="path-rail six" id="rotaRail" aria-label="Progresso da rota">
+              <button type="button" class="path-dot active" data-step="1">1</button><span class="path-line"></span>
+              <button type="button" class="path-dot" data-step="2">2</button><span class="path-line"></span>
+              <button type="button" class="path-dot" data-step="3">3</button><span class="path-line"></span>
+              <button type="button" class="path-dot" data-step="4">4</button><span class="path-line"></span>
+              <button type="button" class="path-dot" data-step="5">5</button><span class="path-line"></span>
+              <button type="button" class="path-dot" data-step="6">6</button>
+            </div>
+            <p class="route-progress-text" id="routeProgressText">Etapa 1 de 6 • bola recebida</p>
+          </div>
+
+          <div class="route-layout">
+            <div class="route-steps">
+              <fieldset class="choice-block path-step active" data-step="1" data-label="Bola recebida" data-name="bola_recebida">
+                <legend><span>1</span> Bola recebida</legend>
+                <p class="step-question">Que bola chegou até mim?</p>
+                <div class="route-chip-grid route-visual-grid">
+                  <label class="route-chip visual-chip"><input type="checkbox" name="bola_recebida" value="curta" /><span class="mini-court court-short"></span><strong>curta</strong><small>perto da rede</small></label>
+                  <label class="route-chip visual-chip"><input type="checkbox" name="bola_recebida" value="funda" /><span class="mini-court court-deep"></span><strong>funda</strong><small>no fundo</small></label>
+                  <label class="route-chip visual-chip"><input type="checkbox" name="bola_recebida" value="alta" /><span class="mini-court court-high"></span><strong>alta</strong><small>arco alto</small></label>
+                  <label class="route-chip visual-chip"><input type="checkbox" name="bola_recebida" value="baixa" /><span class="mini-court court-low"></span><strong>baixa</strong><small>rente à rede</small></label>
+                  <label class="route-chip visual-chip"><input type="checkbox" name="bola_recebida" value="rapida" /><span class="mini-court court-fast"></span><strong>rápida</strong><small>pouco tempo</small></label>
+                  <label class="route-chip visual-chip"><input type="checkbox" name="bola_recebida" value="lenta" /><span class="mini-court court-slow"></span><strong>lenta</strong><small>mais tempo</small></label>
+                </div>
+                <div class="step-actions"><button class="ghost-btn small next-step-btn" type="button">Próxima etapa</button></div>
+              </fieldset>
+
+              <fieldset class="choice-block path-step" data-step="2" data-label="Intenção" data-name="intencao">
+                <legend><span>2</span> Intenção</legend>
+                <p class="step-question">O que eu deveria fazer?</p>
+                <div class="route-chip-grid four">
+                  <label class="route-chip mission-chip"><input type="checkbox" name="intencao" value="construir" /><span class="icon-shape build"></span><strong>construir</strong><small>preparar vantagem</small></label>
+                  <label class="route-chip mission-chip"><input type="checkbox" name="intencao" value="acelerar" /><span class="icon-shape accel"></span><strong>acelerar</strong><small>ganhar pressão</small></label>
+                  <label class="route-chip mission-chip"><input type="checkbox" name="intencao" value="finalizar" /><span class="icon-shape target"></span><strong>finalizar</strong><small>encerrar o ponto</small></label>
+                  <label class="route-chip mission-chip"><input type="checkbox" name="intencao" value="defender" /><span class="icon-shape shield"></span><strong>defender</strong><small>ganhar tempo</small></label>
+                </div>
+                <div class="step-actions"><button class="ghost-btn small prev-step-btn" type="button">Voltar</button><button class="ghost-btn small next-step-btn" type="button">Próxima etapa</button></div>
+              </fieldset>
+
+              <fieldset class="choice-block path-step" data-step="3" data-label="Jogada" data-name="jogada">
+                <legend><span>3</span> Jogada</legend>
+                <p class="step-question">Como executei minha escolha?</p>
+                <div class="route-chip-grid route-visual-grid">
+                  <label class="route-chip visual-chip"><input type="checkbox" name="jogada" value="cruzada" /><span class="mini-court shot-cross"></span><strong>cruzada</strong><small>diagonal</small></label>
+                  <label class="route-chip visual-chip"><input type="checkbox" name="jogada" value="paralela" /><span class="mini-court shot-line"></span><strong>paralela</strong><small>reta lateral</small></label>
+                  <label class="route-chip visual-chip"><input type="checkbox" name="jogada" value="centro" /><span class="mini-court shot-center"></span><strong>centro</strong><small>tirar ângulo</small></label>
+                  <label class="route-chip visual-chip"><input type="checkbox" name="jogada" value="corpo" /><span class="mini-court shot-body"></span><strong>corpo</strong><small>travar o rival</small></label>
+                  <label class="route-chip visual-chip"><input type="checkbox" name="jogada" value="angulo" /><span class="mini-court shot-angle"></span><strong>ângulo</strong><small>abrir quadra</small></label>
+                  <label class="route-chip visual-chip"><input type="checkbox" name="jogada" value="profunda" /><span class="mini-court shot-deep"></span><strong>profunda</strong><small>empurrar atrás</small></label>
+                </div>
+                <div class="step-actions"><button class="ghost-btn small prev-step-btn" type="button">Voltar</button><button class="ghost-btn small next-step-btn" type="button">Próxima etapa</button></div>
+              </fieldset>
+
+              <fieldset class="choice-block path-step" data-step="4" data-label="Resposta do adversário" data-name="resposta_adversario">
+                <legend><span>4</span> Resposta do adversário</legend>
+                <p class="step-question">O que ele tentou fazer?</p>
+                <div class="route-chip-grid five">
+                  <label class="route-chip reaction-chip"><input type="checkbox" name="resposta_adversario" value="defender" /><span>🛡️</span><strong>defender</strong><small>só sobreviver</small></label>
+                  <label class="route-chip reaction-chip"><input type="checkbox" name="resposta_adversario" value="neutralizar" /><span>↔</span><strong>neutralizar</strong><small>tirar vantagem</small></label>
+                  <label class="route-chip reaction-chip"><input type="checkbox" name="resposta_adversario" value="atacar" /><span>↯</span><strong>atacar</strong><small>tomar o ponto</small></label>
+                  <label class="route-chip reaction-chip"><input type="checkbox" name="resposta_adversario" value="mudar_padrao" /><span>⤨</span><strong>mudar padrão</strong><small>quebrar ritmo</small></label>
+                  <label class="route-chip reaction-chip"><input type="checkbox" name="resposta_adversario" value="forcar_erro" /><span>!</span><strong>forçar erro</strong><small>pressionar execução</small></label>
+                </div>
+                <div class="step-actions"><button class="ghost-btn small prev-step-btn" type="button">Voltar</button><button class="ghost-btn small next-step-btn" type="button">Próxima etapa</button></div>
+              </fieldset>
+
+              <fieldset class="choice-block path-step" data-step="5" data-label="Decisão seguinte" data-name="decisao_seguinte">
+                <legend><span>5</span> Decisão seguinte</legend>
+                <p class="step-question">Eu entendi a resposta dele?</p>
+                <div class="route-chip-grid five status-grid">
+                  <label class="route-chip status-chip status-good"><input type="checkbox" name="decisao_seguinte" value="sim" /><strong>sim</strong><small>li bem</small></label>
+                  <label class="route-chip status-chip status-almost"><input type="checkbox" name="decisao_seguinte" value="quase" /><strong>quase</strong><small>faltou detalhe</small></label>
+                  <label class="route-chip status-chip status-no"><input type="checkbox" name="decisao_seguinte" value="nao" /><strong>não</strong><small>perdi leitura</small></label>
+                  <label class="route-chip status-chip status-risk"><input type="checkbox" name="decisao_seguinte" value="forcei" /><strong>forcei</strong><small>apressei</small></label>
+                  <label class="route-chip status-chip status-rebuild"><input type="checkbox" name="decisao_seguinte" value="reconstrui" /><strong>reconstruí</strong><small>voltei ao ponto</small></label>
+                </div>
+                <div class="step-actions"><button class="ghost-btn small prev-step-btn" type="button">Voltar</button><button class="ghost-btn small next-step-btn" type="button">Próxima etapa</button></div>
+              </fieldset>
+
+              <fieldset class="choice-block path-step" data-step="6" data-label="Próxima bola desejada" data-name="proxima_bola">
+                <legend><span>6</span> Próxima bola desejada</legend>
+                <p class="step-question">Minha jogada pediu a próxima bola certa?</p>
+                <div class="route-chip-grid four status-grid">
+                  <label class="route-chip status-chip status-good"><input type="checkbox" name="proxima_bola" value="sim" /><strong>sim</strong><small>rota clara</small></label>
+                  <label class="route-chip status-chip status-almost"><input type="checkbox" name="proxima_bola" value="quase" /><strong>quase</strong><small>faltou ajuste</small></label>
+                  <label class="route-chip status-chip status-no"><input type="checkbox" name="proxima_bola" value="nao" /><strong>não</strong><small>sem sequência</small></label>
+                  <label class="route-chip status-chip status-risk"><input type="checkbox" name="proxima_bola" value="nao_pensei" /><strong>não pensei</strong><small>sem plano</small></label>
+                </div>
+                <div class="step-actions"><button class="ghost-btn small prev-step-btn" type="button">Voltar</button></div>
+              </fieldset>
+            </div>
+
+            <aside class="route-summary-card" aria-live="polite">
+              <p class="eyebrow">Mapa da rota</p>
+              <h3>Sua rota está sendo montada</h3>
+              <div class="mini-route-line" id="miniRouteLine">
+                <span>Recebi</span><i></i><span>Quis</span><i></i><span>Joguei</span><i></i><span>Resposta</span><i></i><span>Li</span><i></i><span>Próxima</span>
+              </div>
+              <dl class="route-summary" id="routeSummary">
+                <div><dt>Bola</dt><dd>—</dd></div>
+                <div><dt>Intenção</dt><dd>—</dd></div>
+                <div><dt>Jogada</dt><dd>—</dd></div>
+                <div><dt>Adversário</dt><dd>—</dd></div>
+                <div><dt>Leitura</dt><dd>—</dd></div>
+                <div><dt>Próxima</dt><dd>—</dd></div>
+              </dl>
+            </aside>
+          </div>
+
+          <label class="text-area-label" for="rotaObs">Observação opcional</label>
+          <textarea id="rotaObs" name="observacao" data-example="true">Exemplo: recebi bola funda, tentei acelerar cedo demais e não preparei a próxima bola.</textarea>
+
+          <button class="primary-btn rota-btn" type="submit">Salvar Rota do Ponto</button>
+        </form>
+      </section>
+
+      <section id="protocolosScreen" class="screen module-page protocolos-page">
+        <div class="module-header comet-header">
+          <p class="eyebrow">Cometa Azul</p>
+          <h2>07 Protocolos do Cometa Azul</h2>
+          <p class="muted">Toque rápido: alterna 0%/100%. Segure até 3 segundos: marca proporcionalmente.</p>
+        </div>
+
+        <form id="protocolosForm" class="form-card comet-card">
+          <div class="quick-field">
+            <label for="protocolosTitle">Nome curto do registro</label>
+            <input id="protocolosTitle" name="titulo" type="text" placeholder="Ex.: treino pesado, jogo apertado, momento de raiva..." />
+          </div>
+
+          <div class="protocol-grid" id="protocolGrid"></div>
+          <button class="primary-btn comet-btn" type="submit">Salvar Protocolos</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <template id="protocolTemplate">
+    <article class="protocol-card" data-protocol-id="" data-value="0">
+      <button class="protocol-image-zone" type="button" aria-label="Marcar protocolo">
+        <span class="placeholder-protocol">Imagem do protocolo</span>
+        <img alt="" />
+        <svg class="progress-ring" width="92" height="92" viewBox="0 0 92 92" aria-hidden="true">
+          <circle class="ring-bg" cx="46" cy="46" r="36"></circle>
+          <circle class="ring-fill" cx="46" cy="46" r="36"></circle>
+        </svg>
+        <span class="percent-label">0%</span>
+      </button>
+      <div class="protocol-content">
+        <h3></h3>
+        <p class="protocol-frase muted"></p>
+        <label>Quando usei este protocolo?</label>
+        <textarea class="when-field" data-example="true"></textarea>
+        <label>Como este protocolo me ajudou?</label>
+        <textarea class="help-field" data-example="true"></textarea>
+      </div>
+    </article>
+  </template>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
