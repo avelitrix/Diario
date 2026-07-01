@@ -8,6 +8,7 @@ const screens = {
   rota: document.getElementById("rotaScreen"),
   radar: document.getElementById("radarScreen"),
   protocolos: document.getElementById("protocolosScreen"),
+  bemHoje: document.getElementById("bemHojeScreen"),
 };
 
 const state = {
@@ -16,12 +17,20 @@ const state = {
   selectedDate: null,
   rotaStep: 1,
   editingRecordId: null,
+  metricsStartDate: null,
+  metricsEndDate: null,
+};
+
+const navigation = {
+  currentScreen: "home",
+  suppressHistory: false,
 };
 
 const modules = {
   rota: { label: "Rota do Ponto" },
   radar: { label: "Radar do Ponto" },
-  protocolos: { label: "07 Protocolos do Cometa Azul" },
+  protocolos: { label: "Vantagem Emocional", subtitle: "7 Protocolos do Cometa Azul" },
+  bemHoje: { label: "O que fiz bem hoje" },
 };
 
 const rotaSteps = [
@@ -273,11 +282,18 @@ function updateContextLabel() {
   label.textContent = `Registro de ${kindLabel(state.selectedKind).toLowerCase()} • ${state.selectedDate}`;
 }
 
-function showScreen(name) {
+function showScreen(name, options = {}) {
+  if (!screens[name]) name = "home";
   Object.values(screens).forEach((screen) => screen.classList.remove("active"));
   screens[name].classList.add("active");
-  $("#backBtn").classList.toggle("hidden", name === "home");
+  const backBtn = $("#backBtn");
+  if (backBtn) backBtn.classList.add("hidden");
   updateContextLabel();
+
+  if (!options.silent && !navigation.suppressHistory && navigation.currentScreen !== name) {
+    history.pushState({ screen: name }, "", `#${name}`);
+  }
+  navigation.currentScreen = name;
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -322,6 +338,30 @@ function prettyValue(value) {
     "protocolo mental": "protocolo mental",
     fh: "FH",
     bh: "BH",
+    forehand: "Forehand",
+    backhand: "Backhand",
+    competitivo: "fui competitivo",
+    corajoso: "fui corajoso",
+    sustentei_melhor: "sustentei melhor",
+    ataquei_hora_certa: "ataquei na hora certa",
+    voltei_depois_erro: "voltei depois do erro",
+    movimentei_melhor: "me movimentei melhor",
+    saquei_melhor: "saquei melhor",
+    devolvi_melhor: "devolvi melhor",
+    pensei_melhor: "pensei melhor",
+    mantive_atitude: "mantive atitude",
+    escutei_treinador: "escutei o treinador",
+    ajudei_equipe: "ajudei parceiro/equipe",
+    ponto_longo: "ponto longo",
+    game_decisivo: "game decisivo",
+    treino_fisico: "treino físico",
+    paciencia: "paciência",
+    resiliencia: "resiliência",
+    precisao: "precisão",
+    presenca: "presença",
+    confianca: "confiança",
+    inteligencia: "inteligência",
+    nao_recuperei: "não recuperei",
   };
   return map[raw] || raw;
 }
@@ -339,6 +379,18 @@ function formatTime(iso) {
     });
   } catch {
     return "";
+  }
+}
+
+
+function formatDateBR(value) {
+  if (!value) return "—";
+  try {
+    const [year, month, day] = String(value).split("-").map(Number);
+    if (!year || !month || !day) return String(value);
+    return new Date(year, month - 1, day).toLocaleDateString("pt-BR");
+  } catch {
+    return String(value);
   }
 }
 
@@ -370,6 +422,9 @@ function recordSvgIcon(modulo) {
   }
   if (modulo === "radar") {
     return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="24" cy="24" r="9" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".8"/><path d="M24 24L34 16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="34" cy="16" r="3" fill="currentColor"/></svg>`;
+  }
+  if (modulo === "bemHoje") {
+    return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M24 11l3.8 7.8 8.6 1.2-6.2 6 1.5 8.5L24 30.5l-7.7 4 1.5-8.5-6.2-6 8.6-1.2z" fill="currentColor"/></svg>`;
   }
   return `<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7l4.7 10.1L40 18.7l-8 7.6 1.9 11.3L24 32.3 14.1 37.6 16 26.3 8 18.7l11.3-1.6z" fill="currentColor"/></svg>`;
 }
@@ -465,7 +520,7 @@ function renderProtocolRecordCard(record) {
         <div class="record-leading-icon icon-mental">${recordSvgIcon("protocolos")}</div>
         <div class="record-card-body">
           <div class="record-card-top">
-            <div><span class="eyebrow">MENTAL</span><strong>${record.moduloLabel} • ${kindLabel(record.tipo)}</strong></div>
+            <div><span class="eyebrow">VANTAGEM EMOCIONAL</span><strong>${modules.protocolos.label} • ${kindLabel(record.tipo)}</strong></div>
             <small>${formatTime(record.criadoEm)}</small>
           </div>
           <p class="record-title">${record.titulo || "Registro sem título"}</p>
@@ -527,6 +582,37 @@ function buildRadarHypothesis(respostas = {}) {
   return `Hipótese: o erro ${erro !== "—" ? erro : "percebido"}${golpe !== "—" ? ` em ${golpe}` : ""} aparece quando a bola chega ${bola !== "—" ? bola : "em condição difícil"} e o atleta está ${estado !== "—" ? estado : "sem leitura clara"}. A intenção foi ${intencao !== "—" ? intencao : "não definida"}; a causa provável é ${causa !== "—" ? causa : "a confirmar"}. Ajuste sugerido: ${ajuste !== "—" ? ajuste : "registrar novamente após o próximo treino"}.`;
 }
 
+
+function renderBemHojeRecordCard(record) {
+  const r = record.respostas || {};
+  const primary = [
+    prettyValues(r.ponto_forte),
+    prettyValues(r.qualidade),
+    record.forcaRepeticao ? `força ${record.forcaRepeticao}/5` : "",
+  ].filter((item) => item && item !== "—").join(" • ");
+
+  return `
+    <button class="record-card record-bem-card" type="button" data-record-id="${record.id}">
+      <div class="record-headline">
+        <div class="record-leading-icon icon-bem">${recordSvgIcon("bemHoje")}</div>
+        <div class="record-card-body">
+          <div class="record-card-top">
+            <div><span class="eyebrow">PONTO FORTE</span><strong>${record.moduloLabel || modules.bemHoje.label} • ${kindLabel(record.tipo)}</strong></div>
+            <small>${formatTime(record.criadoEm)}</small>
+          </div>
+          <p class="record-title">${record.titulo || "Registro sem título"}</p>
+        </div>
+      </div>
+      <p class="record-hint">${primary || "Ponto forte registrado"}</p>
+      <dl class="route-summary record-summary bem-record-summary">
+        ${summaryRow("O que fiz bem", prettyValues(r.ponto_forte), "bemHoje", "ponto_forte")}
+        ${summaryRow("Onde apareceu", prettyValues(r.area), "bemHoje", "area")}
+        ${summaryRow("Qualidade", prettyValues(r.qualidade), "bemHoje", "qualidade")}
+        ${summaryRow("Força de repetição", record.forcaRepeticao ? `${record.forcaRepeticao}/5` : "—", "bemHoje", "forca")}
+      </dl>
+    </button>`;
+}
+
 function renderRecords() {
   const list = $("#recordsList");
   const records = AvelitrixStore.byDate(state.selectedDate).sort(
@@ -541,6 +627,7 @@ function renderRecords() {
     .map((record) => {
       if (record.modulo === "protocolos") return renderProtocolRecordCard(record);
       if (record.modulo === "radar") return renderRadarRecordCard(record);
+      if (record.modulo === "bemHoje") return renderBemHojeRecordCard(record);
       return renderRotaRecordCard(record);
     })
     .join("");
@@ -819,6 +906,15 @@ function setupRadarHelpers() {
   }
 }
 
+
+function resetBemHojeForm() {
+  const form = $("#bemHojeForm");
+  if (!form) return;
+  form.reset();
+  $("#bemHojeTitle").value = "";
+  $("#bemHojeObs").value = $("#bemHojeObs").defaultValue;
+}
+
 function resetProtocolosForm() {
   $("#protocolosForm").reset();
   renderProtocolos();
@@ -869,7 +965,35 @@ function loadProtocolosRecord(record) {
     when.value = item.quandoUsei || when.defaultValue;
     help.value = item.comoAjudou || help.defaultValue;
   });
+  if (record.custoControleMentalGames !== undefined && record.custoControleMentalGames !== null) {
+    const cost = $(`input[name="custo_games"][value="${record.custoControleMentalGames}"]`, $("#protocolosForm"));
+    if (cost) cost.checked = true;
+  }
+  const recovery = $("#recuperacaoMentalObs");
+  if (recovery) recovery.value = record.recuperacaoMental || recovery.defaultValue;
   showScreen("protocolos");
+}
+
+
+function loadBemHojeRecord(record) {
+  resetBemHojeForm();
+  state.editingRecordId = record.id;
+  state.selectedModule = "bemHoje";
+  state.selectedKind = record.tipo;
+  state.selectedDate = record.data;
+  $("#entryDate").value = record.data;
+  $("#bemHojeTitle").value = record.titulo || "";
+  const respostas = record.respostas || {};
+  const form = $("#bemHojeForm");
+  setCheckedValues(form, "ponto_forte", respostas.ponto_forte || []);
+  setCheckedValues(form, "area", respostas.area || []);
+  setCheckedValues(form, "qualidade", respostas.qualidade || []);
+  if (record.forcaRepeticao) {
+    const radio = $(`input[name="forca_repeticao"][value="${record.forcaRepeticao}"]`, form);
+    if (radio) radio.checked = true;
+  }
+  $("#bemHojeObs").value = record.observacao || $("#bemHojeObs").defaultValue;
+  showScreen("bemHoje");
 }
 
 function openRecord(recordId) {
@@ -877,7 +1001,567 @@ function openRecord(recordId) {
   if (!record) return;
   if (record.modulo === "protocolos") loadProtocolosRecord(record);
   else if (record.modulo === "radar") loadRadarRecord(record);
+  else if (record.modulo === "bemHoje") loadBemHojeRecord(record);
   else loadRotaRecord(record);
+}
+
+
+function parseISODate(value) {
+  if (!value) return null;
+  const [year, month, day] = String(value).split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function firstDayOfMonthISO(date = new Date()) {
+  return new Date(date.getFullYear(), date.getMonth(), 1).toISOString().slice(0, 10);
+}
+
+function isWithinRange(record, start, end) {
+  if (!record?.data) return false;
+  return record.data >= start && record.data <= end;
+}
+
+function periodRecords() {
+  const start = state.metricsStartDate || firstDayOfMonthISO();
+  const end = state.metricsEndDate || todayISO();
+  return AvelitrixStore.all().filter((record) => isWithinRange(record, start, end));
+}
+
+function countValues(records, getter) {
+  const counts = new Map();
+  records.forEach((record) => {
+    const values = getter(record) || [];
+    values.forEach((value) => {
+      if (!value) return;
+      counts.set(value, (counts.get(value) || 0) + 1);
+    });
+  });
+  return counts;
+}
+
+function topCount(counts) {
+  const list = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+  return list[0] || [null, 0];
+}
+
+function average(values) {
+  const nums = values.map(Number).filter((n) => Number.isFinite(n));
+  if (!nums.length) return 0;
+  return nums.reduce((sum, item) => sum + item, 0) / nums.length;
+}
+
+function scoreChoice(values, map, fallback = 50) {
+  const arr = values || [];
+  if (!arr.length) return fallback;
+  return average(arr.map((value) => map[value] ?? fallback));
+}
+
+function costToScore(value) {
+  if (value === "nao_recuperei") return 5;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  if (n <= 0) return 100;
+  if (n === 1) return 80;
+  if (n === 2) return 60;
+  if (n === 3) return 38;
+  return 20;
+}
+
+function clampScore(value) {
+  return Math.max(0, Math.min(100, Math.round(value || 0)));
+}
+
+function buildPeriodMetrics(records = periodRecords(), customStart = null, customEnd = null) {
+  const start = customStart || state.metricsStartDate || firstDayOfMonthISO();
+  const end = customEnd || state.metricsEndDate || todayISO();
+  const daysInRange = Math.max(1, Math.round((parseISODate(end) - parseISODate(start)) / 86400000) + 1);
+  const activeDays = new Set(records.map((record) => record.data)).size;
+  const byModule = countValues(records, (record) => [record.modulo || "rota"]);
+  const byTipo = countValues(records, (record) => [record.tipo || "sem_tipo"]);
+  const rota = records.filter((record) => record.modulo === "rota" || !record.modulo);
+  const radar = records.filter((record) => record.modulo === "radar");
+  const protocolosRecords = records.filter((record) => record.modulo === "protocolos");
+  const bemHoje = records.filter((record) => record.modulo === "bemHoje");
+
+  const rotaMetrics = {
+    total: rota.length,
+    bola: topCount(countValues(rota, (r) => r.respostas?.bola_recebida || [])),
+    intencao: topCount(countValues(rota, (r) => r.respostas?.intencao || [])),
+    jogada: topCount(countValues(rota, (r) => r.respostas?.jogada || [])),
+    decisao: topCount(countValues(rota, (r) => r.respostas?.decisao_seguinte || [])),
+    proxima: topCount(countValues(rota, (r) => r.respostas?.proxima_bola || [])),
+  };
+
+  const radarMetrics = {
+    total: radar.length,
+    golpe: topCount(countValues(radar, (r) => r.respostas?.golpe || [])),
+    erro: topCount(countValues(radar, (r) => r.respostas?.resultado_erro || [])),
+    causa: topCount(countValues(radar, (r) => r.respostas?.causa_provavel || [])),
+    gatilho: topCount(countValues(radar, (r) => r.respostas?.gatilho_mental || [])),
+    ajuste: topCount(countValues(radar, (r) => r.respostas?.ajuste || [])),
+  };
+
+  const protocolItems = protocolosRecords.flatMap((record) => record.protocolos || []);
+  const protocolAvg = average(protocolItems.map((item) => item.percentual));
+  const costScores = protocolosRecords.map((record) => costToScore(record.custoControleMentalGames)).filter((v) => v !== null);
+  const costNumbers = protocolosRecords.map((record) => record.custoControleMentalGames).filter((v) => v !== undefined && v !== null);
+  const emotionalMetrics = {
+    total: protocolosRecords.length,
+    protocolo: topCount(countValues(protocolosRecords, (r) => (r.protocolos || []).map((p) => p.protocoloNome || p.protocoloId))),
+    mediaProtocolos: protocolAvg,
+    custoMedio: average(costNumbers.map((v) => v === "nao_recuperei" ? 5 : Number(v)).filter((v) => Number.isFinite(v))),
+    piorCusto: costNumbers.includes("nao_recuperei") ? "não recuperei" : (costNumbers.length ? Math.max(...costNumbers.map(Number).filter(Number.isFinite)) : null),
+  };
+
+  const bemMetrics = {
+    total: bemHoje.length,
+    pontoForte: topCount(countValues(bemHoje, (r) => r.respostas?.ponto_forte || [])),
+    area: topCount(countValues(bemHoje, (r) => r.respostas?.area || [])),
+    qualidade: topCount(countValues(bemHoje, (r) => r.respostas?.qualidade || [])),
+    forcaMedia: average(bemHoje.map((record) => Number(record.forcaRepeticao || 0)).filter(Boolean)),
+  };
+
+  const leituraScores = rota.flatMap((record) => [
+    scoreChoice(record.respostas?.decisao_seguinte, { sim: 100, quase: 70, reconstrui: 65, forcei: 30, nao: 20 }, null),
+    scoreChoice(record.respostas?.proxima_bola, { sim: 100, quase: 70, nao: 35, "nao pensei": 15 }, null),
+  ]).filter((v) => v !== null);
+  const intencaoScore = records.length ? ((rota.filter((r) => (r.respostas?.intencao || []).length).length + radar.filter((r) => (r.respostas?.intencao || []).length).length) / Math.max(1, rota.length + radar.length)) * 100 : 0;
+  const execScores = [
+    ...rota.map((r) => (r.respostas?.jogada || []).length ? 75 : 20),
+    ...bemHoje.map((r) => Number(r.forcaRepeticao || 0) * 20),
+  ];
+  const ajusteScore = radar.length ? (radar.filter((r) => (r.respostas?.ajuste || []).length || r.observacao).length / radar.length) * 100 : 0;
+  const controleScores = [
+    ...(protocolItems.length ? [protocolAvg] : []),
+    ...costScores,
+    ...bemHoje.map((r) => scoreChoice(r.respostas?.qualidade || [], { resiliencia: 95, foco: 85, confianca: 85, paciencia: 80, coragem: 78, presenca: 78 }, 60)),
+  ];
+  const continuidadeScore = Math.min(100, (activeDays / Math.max(1, Math.min(daysInRange, 24))) * 100);
+
+  const poligono = {
+    leitura: clampScore(average(leituraScores)),
+    intencao: clampScore(intencaoScore),
+    execucao: clampScore(average(execScores)),
+    ajuste: clampScore(ajusteScore),
+    controleEmocional: clampScore(average(controleScores)),
+    continuidade: clampScore(continuidadeScore),
+  };
+
+  return {
+    periodo: { inicio: start, fim: end, geradoEm: new Date().toISOString() },
+    geral: {
+      totalRegistros: records.length,
+      diasAtivos: activeDays,
+      mediaPorDiaAtivo: activeDays ? records.length / activeDays : 0,
+      treinos: byTipo.get("treino") || 0,
+      jogos: byTipo.get("jogo") || 0,
+      moduloMaisUsado: topCount(byModule),
+      porModulo: Object.fromEntries(byModule),
+      porTipo: Object.fromEntries(byTipo),
+    },
+    rotaDoPonto: rotaMetrics,
+    radarDoPonto: radarMetrics,
+    vantagemEmocional: emotionalMetrics,
+    oQueFizBemHoje: bemMetrics,
+    poligono,
+    registrosDetalhados: records,
+  };
+}
+
+function metricItem(label, value, infoKey = "") {
+  const help = infoKey ? infoButton(infoKey) : "";
+  return `<div class="metric-line"><span>${label} ${help}</span><strong>${value}</strong></div>`;
+}
+
+function topLabel(pair) {
+  if (!pair || !pair[0]) return "—";
+  return `${prettyValue(pair[0])} (${pair[1]})`;
+}
+
+
+const metricInfo = {
+  leitura: {
+    title: "Leitura",
+    text: "Mede se o atleta percebeu a bola recebida, a resposta do adversário e a próxima bola desejada. Usa principalmente as respostas de decisão seguinte e próxima bola na Rota do Ponto."
+  },
+  intencao: {
+    title: "Intenção",
+    text: "Mede se o registro mostra intenção clara antes da ação: construir, acelerar, finalizar ou defender. Usa Rota do Ponto e Radar do Ponto."
+  },
+  execucao: {
+    title: "Execução",
+    text: "Mede sinais de execução prática: jogada escolhida na Rota e força de repetição no módulo O que fiz bem hoje."
+  },
+  ajuste: {
+    title: "Ajuste",
+    text: "Mede se o atleta identificou ajustes concretos no Radar do Ponto, como alvo maior, pernas, profundidade ou protocolo mental."
+  },
+  controleEmocional: {
+    title: "Controle emocional",
+    text: "Combina média dos protocolos da Vantagem Emocional, custo em games para recuperar controle mental e qualidades positivas como foco, resiliência e confiança."
+  },
+  continuidade: {
+    title: "Continuidade",
+    text: "Mede consistência de registros no período. Quanto mais dias ativos dentro da janela avaliada, maior a pontuação."
+  },
+  "card-rota": {
+    title: "Rota do Ponto",
+    text: "Este card mostra como o atleta lê e constrói o ponto: bola recebida, intenção, jogada, resposta do adversário, decisão seguinte e próxima bola desejada."
+  },
+  "card-radar": {
+    title: "Radar do Ponto",
+    text: "Este card mostra padrões de erro: golpe, tipo de erro, causa provável, gatilho mental e ajuste sugerido. Ajuda o treinador a enxergar repetições."
+  },
+  "card-emocional": {
+    title: "Vantagem Emocional",
+    text: "Este card mostra uso dos protocolos mentais e o custo do descontrole em games até recuperar o controle mental."
+  },
+  "card-bem": {
+    title: "O que fiz bem hoje",
+    text: "Este card mostra os pontos fortes percebidos pelo atleta, as qualidades acionadas e a força de repetição desses comportamentos."
+  },
+  "card-distribuicao": {
+    title: "Módulos usados no período",
+    text: "Mostra quantos registros foram feitos em cada módulo no período escolhido. Ajuda a ver se o diário está equilibrado."
+  },
+  diasAtivos: { title: "Dias ativos", text: "Quantidade de dias do período em que houve pelo menos um registro salvo." },
+  treinos: { title: "Treinos", text: "Quantidade de registros marcados como treino dentro do período avaliado." },
+  jogos: { title: "Jogos", text: "Quantidade de registros marcados como jogo dentro do período avaliado." },
+  moduloMaisUsado: { title: "Módulo mais usado", text: "Módulo com maior número de registros no período." },
+  mediaPorDiaAtivo: { title: "Média por dia ativo", text: "Total de registros dividido pela quantidade de dias ativos no período." },
+  rotaTotal: { title: "Registros da Rota", text: "Quantidade de registros do módulo Rota do Ponto no período." },
+  rotaBola: { title: "Bola mais comum", text: "Bola recebida mais marcada nos registros da Rota do Ponto." },
+  rotaIntencao: { title: "Intenção mais usada", text: "Intenção mais marcada na Rota do Ponto: construir, acelerar, finalizar ou defender." },
+  rotaJogada: { title: "Jogada mais usada", text: "Tipo de jogada mais marcado na Rota do Ponto." },
+  rotaLeitura: { title: "Leitura mais comum", text: "Resposta mais frequente no campo de decisão seguinte da Rota do Ponto." },
+  rotaProxima: { title: "Próxima bola", text: "Resposta mais frequente sobre ter preparado ou não a próxima bola desejada." },
+  radarTotal: { title: "Registros do Radar", text: "Quantidade de registros do Radar do Ponto no período." },
+  radarGolpe: { title: "Golpe mais citado", text: "Golpe mais associado aos erros registrados no Radar do Ponto." },
+  radarErro: { title: "Erro mais comum", text: "Tipo de erro mais frequente no Radar: rede, fundo, lateral, duplo erro ou escolha." },
+  radarCausa: { title: "Causa provável", text: "Causa provável mais marcada para explicar os erros do período." },
+  radarGatilho: { title: "Gatilho", text: "Gatilho mental ou situação mais associada aos erros do período." },
+  radarAjuste: { title: "Ajuste", text: "Ajuste mais citado para corrigir os erros observados." },
+  emocionalTotal: { title: "Registros emocionais", text: "Quantidade de registros de Vantagem Emocional no período." },
+  emocionalProtocolo: { title: "Protocolo mais usado", text: "Protocolo mental mais marcado no período." },
+  emocionalMedia: { title: "Média dos protocolos", text: "Média percentual dos protocolos preenchidos nos registros de Vantagem Emocional." },
+  emocionalCustoMedio: { title: "Custo médio", text: "Média de games que o atleta marcou como custo até recuperar o controle mental." },
+  emocionalMaiorCusto: { title: "Maior custo", text: "Maior custo emocional em games registrado no período. 'Não recuperei' é tratado como alerta máximo." },
+  bemTotal: { title: "Registros positivos", text: "Quantidade de registros feitos no módulo O que fiz bem hoje." },
+  bemPonto: { title: "Ponto forte", text: "Ponto forte mais marcado pelo atleta no período." },
+  bemArea: { title: "Área", text: "Área do jogo ou comportamento em que o ponto forte mais apareceu." },
+  bemQualidade: { title: "Qualidade", text: "Qualidade pessoal mais associada aos pontos fortes: foco, coragem, resiliência, confiança etc." },
+  bemForca: { title: "Força média", text: "Média da resposta 'Quanto isso merece ser repetido?', em escala de 1 a 5." }
+};
+
+function infoButton(key) {
+  return `<button class="info-btn" type="button" data-info="${key}" aria-label="Mais informações">i</button>`;
+}
+
+function showInfo(key) {
+  const data = metricInfo[key];
+  if (!data) return;
+  const modal = $("#infoModal");
+  $("#infoModalTitle").textContent = data.title;
+  $("#infoModalText").textContent = data.text;
+  modal.classList.remove("hidden");
+}
+
+function closeInfo() {
+  $("#infoModal")?.classList.add("hidden");
+}
+
+function setupInfoModal() {
+  document.addEventListener("click", (event) => {
+    const info = event.target.closest(".info-btn");
+    if (info) {
+      event.preventDefault();
+      event.stopPropagation();
+      showInfo(info.dataset.info);
+      return;
+    }
+    if (event.target.closest("[data-info-close]")) closeInfo();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeInfo();
+  });
+}
+
+function renderMetricList(selector, rows) {
+  const el = $(selector);
+  if (!el) return;
+  el.innerHTML = rows.map(([label, value, infoKey]) => metricItem(label, value, infoKey)).join("");
+}
+
+function renderModuleDistribution(metrics) {
+  const el = $("#moduleDistribution");
+  if (!el) return;
+  const total = Math.max(1, metrics.geral.totalRegistros);
+  const labels = { rota: "Rota do Ponto", radar: "Radar do Ponto", protocolos: "Vantagem Emocional", bemHoje: "O que fiz bem hoje" };
+  const items = Object.entries(metrics.geral.porModulo || {});
+  if (!items.length) {
+    el.innerHTML = '<p class="muted">Sem registros no período.</p>';
+    return;
+  }
+  el.innerHTML = items.map(([key, value]) => {
+    const pct = Math.round((value / total) * 100);
+    return `<div class="bar-item"><div class="bar-head"><span>${labels[key] || key}</span><b>${value}</b></div><div class="bar-track"><i style="width:${pct}%"></i></div></div>`;
+  }).join("");
+}
+
+
+function addDaysISO(iso, delta) {
+  const d = parseISODate(iso);
+  d.setDate(d.getDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+function dateRangeISO(start, end) {
+  const out = [];
+  let current = start;
+  while (current <= end) {
+    out.push(current);
+    current = addDaysISO(current, 1);
+  }
+  return out;
+}
+
+function labelDay(iso) {
+  const [, month, day] = iso.split("-");
+  return `${day}/${month}`;
+}
+
+function recordsInRange(start, end) {
+  return AvelitrixStore.all().filter((record) => isWithinRange(record, start, end));
+}
+
+function comparativeRanges(end) {
+  const lastEnd = end;
+  const lastStart = addDaysISO(lastEnd, -14);
+  const prevEnd = addDaysISO(lastStart, -1);
+  const prevStart = addDaysISO(prevEnd, -14);
+  return { lastStart, lastEnd, prevStart, prevEnd };
+}
+
+function renderDailyTypeBars(metrics) {
+  const el = $("#dailyTypeBars");
+  if (!el) return;
+  const days = dateRangeISO(metrics.periodo.inicio, metrics.periodo.fim);
+  const byDay = new Map(days.map((day) => [day, { treino: 0, jogo: 0 }]));
+  metrics.registrosDetalhados.forEach((record) => {
+    if (!byDay.has(record.data)) return;
+    const row = byDay.get(record.data);
+    if (record.tipo === "jogo") row.jogo += 1;
+    else if (record.tipo === "treino") row.treino += 1;
+  });
+  const max = Math.max(1, ...Array.from(byDay.values()).map((row) => row.treino + row.jogo));
+  el.innerHTML = `<div class="daily-bars-legend"><span class="legend-train">Treino</span><span class="legend-game">Jogo</span></div>` +
+    `<div class="daily-bars-scroll">` +
+    days.map((day) => {
+      const row = byDay.get(day);
+      const trainH = Math.max(3, Math.round((row.treino / max) * 92));
+      const gameH = Math.max(3, Math.round((row.jogo / max) * 92));
+      return `<div class="daily-bar-day" title="${labelDay(day)} • Treinos: ${row.treino} • Jogos: ${row.jogo}">
+        <div class="daily-bar-stack">
+          <i class="train" style="height:${trainH}%"><b>${row.treino || ""}</b></i>
+          <i class="game" style="height:${gameH}%"><b>${row.jogo || ""}</b></i>
+        </div>
+        <small>${labelDay(day)}</small>
+      </div>`;
+    }).join("") + `</div>`;
+}
+
+function renderEvolutionRadar(currentScores, previousScores = null) {
+  const el = $("#evolutionRadarSvg");
+  const legend = $("#evolutionLegend");
+  if (!el) return;
+  const axes = [
+    ["Leitura", "leitura"],
+    ["Intenção", "intencao"],
+    ["Execução", "execucao"],
+    ["Ajuste", "ajuste"],
+    ["Controle emocional", "controleEmocional"],
+    ["Continuidade", "continuidade"],
+  ];
+  const cx = 150, cy = 150, maxR = 105;
+  const point = (i, value = 100) => {
+    const angle = (-90 + (360 / axes.length) * i) * Math.PI / 180;
+    const r = maxR * ((Number(value) || 0) / 100);
+    return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r];
+  };
+  const polygons = [25, 50, 75, 100].map((level) => axes.map((_, i) => point(i, level).join(",")).join(" "));
+  const currentPoints = axes.map(([, key], i) => point(i, currentScores?.[key] || 0).join(",")).join(" ");
+  const previousPoints = previousScores ? axes.map(([, key], i) => point(i, previousScores?.[key] || 0).join(",")).join(" ") : "";
+  const labels = axes.map(([label, key], i) => {
+    const [x, y] = point(i, 119);
+    return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle">${label}</text>`;
+  }).join("");
+  const lines = axes.map((_, i) => {
+    const [x, y] = point(i, 100);
+    return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" />`;
+  }).join("");
+  el.innerHTML = `<svg viewBox="0 0 300 300" class="radar-chart" role="img" aria-label="Polígono da evolução">
+    ${polygons.map((p) => `<polygon class="grid-poly" points="${p}" />`).join("")}
+    ${lines}
+    ${previousPoints ? `<polygon class="data-poly previous" points="${previousPoints}" />` : ""}
+    <polygon class="data-poly current" points="${currentPoints}" />
+    ${axes.map(([, key], i) => { const [x,y]=point(i,currentScores?.[key] || 0); return `<circle class="current-dot" cx="${x}" cy="${y}" r="4" />`; }).join("")}
+    ${previousScores ? axes.map(([, key], i) => { const [x,y]=point(i,previousScores?.[key] || 0); return `<circle class="previous-dot" cx="${x}" cy="${y}" r="3" />`; }).join("") : ""}
+    ${labels}
+  </svg>`;
+  if (legend) {
+    legend.innerHTML = `<div class="radar-series-legend"><span class="series-current">Últimos 15 dias</span><span class="series-previous">Quinzena anterior</span></div>` +
+      axes.map(([label, key]) => `<span><b>${currentScores?.[key] || 0}</b> ${label} ${infoButton(key)}</span>`).join("");
+  }
+}
+
+function renderMetrics() {
+  const metrics = buildPeriodMetrics();
+  const summary = $("#metricsSummary");
+  if (summary) {
+    summary.innerHTML = [
+      ["Dias ativos", metrics.geral.diasAtivos, "diasAtivos"],
+      ["Treinos", metrics.geral.treinos, "treinos"],
+      ["Jogos", metrics.geral.jogos, "jogos"],
+      ["Módulo mais usado", topLabel(metrics.geral.moduloMaisUsado).replace("protocolos", "Vantagem Emocional"), "moduloMaisUsado"],
+      ["Média por dia ativo", metrics.geral.mediaPorDiaAtivo.toFixed(1), "mediaPorDiaAtivo"],
+    ].map(([label, value, infoKey]) => `<article class="metric-stat"><span>${label} ${infoButton(infoKey)}</span><strong>${value}</strong></article>`).join("");
+  }
+  renderDailyTypeBars(metrics);
+  renderModuleDistribution(metrics);
+  const ranges = comparativeRanges(metrics.periodo.fim);
+  const lastPoligono = buildPeriodMetrics(recordsInRange(ranges.lastStart, ranges.lastEnd), ranges.lastStart, ranges.lastEnd).poligono;
+  const prevPoligono = buildPeriodMetrics(recordsInRange(ranges.prevStart, ranges.prevEnd), ranges.prevStart, ranges.prevEnd).poligono;
+  renderEvolutionRadar(lastPoligono, prevPoligono);
+  renderMetricList("#rotaMetricsList", [
+    ["Registros", metrics.rotaDoPonto.total, "rotaTotal"],
+    ["Bola mais comum", topLabel(metrics.rotaDoPonto.bola), "rotaBola"],
+    ["Intenção mais usada", topLabel(metrics.rotaDoPonto.intencao), "rotaIntencao"],
+    ["Jogada mais usada", topLabel(metrics.rotaDoPonto.jogada), "rotaJogada"],
+    ["Leitura mais comum", topLabel(metrics.rotaDoPonto.decisao), "rotaLeitura"],
+    ["Próxima bola", topLabel(metrics.rotaDoPonto.proxima), "rotaProxima"],
+  ]);
+  renderMetricList("#radarMetricsList", [
+    ["Registros", metrics.radarDoPonto.total, "radarTotal"],
+    ["Golpe mais citado", topLabel(metrics.radarDoPonto.golpe), "radarGolpe"],
+    ["Erro mais comum", topLabel(metrics.radarDoPonto.erro), "radarErro"],
+    ["Causa provável", topLabel(metrics.radarDoPonto.causa), "radarCausa"],
+    ["Gatilho", topLabel(metrics.radarDoPonto.gatilho), "radarGatilho"],
+    ["Ajuste", topLabel(metrics.radarDoPonto.ajuste), "radarAjuste"],
+  ]);
+  renderMetricList("#emotionalMetricsList", [
+    ["Registros", metrics.vantagemEmocional.total, "emocionalTotal"],
+    ["Protocolo mais usado", topLabel(metrics.vantagemEmocional.protocolo), "emocionalProtocolo"],
+    ["Média dos protocolos", `${Math.round(metrics.vantagemEmocional.mediaProtocolos || 0)}%`, "emocionalMedia"],
+    ["Custo médio", metrics.vantagemEmocional.custoMedio ? `${metrics.vantagemEmocional.custoMedio.toFixed(1)} games` : "—", "emocionalCustoMedio"],
+    ["Maior custo", metrics.vantagemEmocional.piorCusto ?? "—", "emocionalMaiorCusto"],
+  ]);
+  renderMetricList("#bemMetricsList", [
+    ["Registros", metrics.oQueFizBemHoje.total, "bemTotal"],
+    ["Ponto forte", topLabel(metrics.oQueFizBemHoje.pontoForte), "bemPonto"],
+    ["Área", topLabel(metrics.oQueFizBemHoje.area), "bemArea"],
+    ["Qualidade", topLabel(metrics.oQueFizBemHoje.qualidade), "bemQualidade"],
+    ["Força média", metrics.oQueFizBemHoje.forcaMedia ? `${metrics.oQueFizBemHoje.forcaMedia.toFixed(1)}/5` : "—", "bemForca"],
+  ]);
+}
+
+function downloadJson(filename, data) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+async function exportPeriodPdf() {
+  const report = $("#periodReport");
+  if (!report) return;
+  if (!window.html2canvas || !window.jspdf?.jsPDF) {
+    alert("Bibliotecas de PDF não carregadas. Verifique a conexão com a internet e tente novamente.");
+    return;
+  }
+
+  const metrics = buildPeriodMetrics();
+  const shell = document.createElement("section");
+  shell.className = "pdf-export-light pdf-report-root";
+  shell.innerHTML = `
+    <div class="pdf-report-title">
+      <p>Avelitrix • Diário de Bordo</p>
+      <h1>Relatório do período</h1>
+      <strong>${formatDateBR(metrics.periodo.inicio)} a ${formatDateBR(metrics.periodo.fim)}</strong>
+    </div>
+  `;
+
+  const clone = report.cloneNode(true);
+  clone.id = "periodReportPdfClone";
+  clone.classList.add("pdf-report-content");
+  shell.appendChild(clone);
+  document.body.appendChild(shell);
+
+  try {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const canvas = await window.html2canvas(shell, {
+      scale: 2,
+      backgroundColor: "#ffffff",
+      useCORS: true,
+      scrollX: 0,
+      scrollY: 0,
+      windowWidth: shell.scrollWidth,
+      windowHeight: shell.scrollHeight,
+      width: shell.scrollWidth,
+      height: shell.scrollHeight,
+    });
+
+    const imgData = canvas.toDataURL("image/png");
+    const pdf = new window.jspdf.jsPDF("p", "mm", "a4");
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 10;
+    const imgWidth = pageWidth - margin * 2;
+    const imgHeight = canvas.height * imgWidth / canvas.width;
+    let heightLeft = imgHeight;
+    let position = margin;
+
+    pdf.addImage(imgData, "PNG", margin, position, imgWidth, imgHeight);
+    heightLeft -= (pageHeight - margin * 2);
+
+    while (heightLeft > 0) {
+      pdf.addPage();
+      position = heightLeft - imgHeight + margin;
+      pdf.addImage(imgData, "PNG", margin, position, imgWidth, imgHeight);
+      heightLeft -= (pageHeight - margin * 2);
+    }
+
+    pdf.save(`avelitrix-relatorio-${metrics.periodo.inicio}-${metrics.periodo.fim}.pdf`);
+  } finally {
+    shell.remove();
+  }
+}
+
+function setupMetricsControls() {
+  const start = $("#metricsStartDate");
+  const end = $("#metricsEndDate");
+  if (!start || !end) return;
+  state.metricsStartDate = firstDayOfMonthISO(new Date());
+  state.metricsEndDate = todayISO();
+  start.value = state.metricsStartDate;
+  end.value = state.metricsEndDate;
+  const update = () => {
+    state.metricsStartDate = start.value || firstDayOfMonthISO(new Date());
+    state.metricsEndDate = end.value || todayISO();
+    renderMetrics();
+  };
+  start.addEventListener("change", update);
+  end.addEventListener("change", update);
+  $("#exportPeriodJsonBtn")?.addEventListener("click", () => {
+    const metrics = buildPeriodMetrics();
+    downloadJson(`avelitrix-periodo-${metrics.periodo.inicio}-${metrics.periodo.fim}.json`, metrics);
+  });
+  $("#exportFullBackupBtn")?.addEventListener("click", () => {
+    downloadJson(`avelitrix-backup-completo-${todayISO()}.json`, { geradoEm: new Date().toISOString(), registros: AvelitrixStore.all() });
+  });
+  $("#exportPeriodPdfBtn")?.addEventListener("click", exportPeriodPdf);
+  renderMetrics();
 }
 
 function setupNavigation() {
@@ -885,10 +1569,12 @@ function setupNavigation() {
   state.selectedDate = $("#entryDate").value;
   renderRecords();
   updateContextLabel();
+  if (!history.state) history.replaceState({ screen: "home" }, "", "#home");
 
   $("#entryDate").addEventListener("change", (event) => {
     state.selectedDate = event.target.value;
     renderRecords();
+    renderMetrics();
     updateContextLabel();
   });
 
@@ -931,42 +1617,16 @@ function setupNavigation() {
       if (state.selectedModule === "rota") resetRotaForm();
       if (state.selectedModule === "radar") resetRadarForm();
       if (state.selectedModule === "protocolos") resetProtocolosForm();
+      if (state.selectedModule === "bemHoje") resetBemHojeForm();
       showScreen(state.selectedModule);
     });
   });
 
-  $("#backBtn").addEventListener("click", () => {
-    if (screens.context.classList.contains("active")) {
-      state.editingRecordId = null;
-      state.selectedKind = null;
-      state.selectedModule = null;
-      showScreen("home");
-      return;
-    }
-
-    if (screens.module.classList.contains("active")) {
-      state.editingRecordId = null;
-      state.selectedKind = null;
-      state.selectedModule = null;
-      showScreen("context");
-      return;
-    }
-
-    if (
-      screens.rota.classList.contains("active") ||
-      screens.radar.classList.contains("active") ||
-      screens.protocolos.classList.contains("active")
-    ) {
-      if (state.editingRecordId) {
-        state.editingRecordId = null;
-        showScreen("home");
-        return;
-      }
-      showScreen("module");
-      return;
-    }
-
-    showScreen("home");
+  window.addEventListener("popstate", (event) => {
+    navigation.suppressHistory = true;
+    const screen = event.state?.screen || "home";
+    showScreen(screen, { silent: true });
+    navigation.suppressHistory = false;
   });
 }
 
@@ -1015,6 +1675,7 @@ function setupForms() {
     state.editingRecordId = null;
     resetRotaForm();
     renderRecords();
+    renderMetrics();
     showScreen("home");
   });
 
@@ -1050,6 +1711,38 @@ function setupForms() {
     state.editingRecordId = null;
     resetRadarForm();
     renderRecords();
+    renderMetrics();
+    showScreen("home");
+  });
+
+
+  $("#bemHojeForm")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fd = new FormData(form);
+    const existing = state.editingRecordId ? AvelitrixStore.byId(state.editingRecordId) : null;
+    const record = {
+      id: existing?.id || uniqueId(),
+      modulo: "bemHoje",
+      moduloLabel: modules.bemHoje.label,
+      tipo: state.selectedKind,
+      data: state.selectedDate,
+      criadoEm: existing?.criadoEm || new Date().toISOString(),
+      atualizadoEm: new Date().toISOString(),
+      titulo: String(fd.get("titulo") || "").trim(),
+      respostas: {
+        ponto_forte: getAll(fd, "ponto_forte"),
+        area: getAll(fd, "area"),
+        qualidade: getAll(fd, "qualidade"),
+      },
+      forcaRepeticao: String(fd.get("forca_repeticao") || "").trim(),
+      observacao: cleanExample(String(fd.get("observacao") || ""), $("#bemHojeObs")),
+    };
+    await AvelitrixStore.save(record);
+    state.editingRecordId = null;
+    resetBemHojeForm();
+    renderRecords();
+    renderMetrics();
     showScreen("home");
   });
 
@@ -1090,11 +1783,14 @@ function setupForms() {
       atualizadoEm: new Date().toISOString(),
       titulo: String(fd.get("titulo") || "").trim(),
       protocolos: items,
+      custoControleMentalGames: String(fd.get("custo_games") || "").trim() || null,
+      recuperacaoMental: cleanExample(String(fd.get("recuperacao_mental") || ""), $("#recuperacaoMentalObs")),
     };
     await AvelitrixStore.save(record);
     state.editingRecordId = null;
     resetProtocolosForm();
     renderRecords();
+    renderMetrics();
     showScreen("home");
   });
 
@@ -1113,6 +1809,8 @@ function setupForms() {
 
 renderProtocolos();
 setupNavigation();
+setupMetricsControls();
+setupInfoModal();
 setupExampleFields();
 setupForms();
 setupRotaHelpers();

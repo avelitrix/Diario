@@ -64,3 +64,55 @@ Sugestão de tabela futura:
 
 ## site
 https://avelitrix.github.io/Diario/
+
+---
+
+## V2 — Métricas mensais, PDF e compatibilidade de memória
+
+Esta versão deve ser publicada na pasta `V2` do repositório, mas mantém compatibilidade com os dados já salvos no navegador.
+
+A chave de `localStorage` foi preservada:
+
+```text
+avelitrix_registros_v4
+```
+
+Não altere essa chave se quiser manter visíveis os registros já feitos no navegador.
+
+### Novidades
+
+- Painel de métricas do período na tela inicial.
+- Período padrão: primeiro dia do mês atual até hoje.
+- Campos para personalizar data inicial e final, com recálculo dinâmico.
+- Polígono da Evolução com: Leitura, Intenção, Execução, Ajuste, Controle emocional e Continuidade.
+- Exportação JSON do período, sem perda dos registros detalhados.
+- Exportação PDF via CDN: `html2canvas` + `jsPDF`.
+- Backup completo dos registros locais.
+- Botão interno de voltar removido visualmente; navegação passa a usar o botão voltar do navegador.
+- Módulo `07 Protocolos do Cometa Azul` renomeado visualmente para `Vantagem Emocional`.
+- Nova pergunta no módulo Vantagem Emocional: custo em games para recuperar controle mental.
+- Novo módulo: `O que fiz bem hoje`.
+
+### Observação sobre CDN
+
+A exportação PDF usa bibliotecas online. Para funcionar, o aparelho precisa ter acesso à internet no momento de gerar o PDF. Caso as bibliotecas não carreguem, o app usa `window.print()` como alternativa para salvar/imprimir PDF pelo navegador.
+
+
+## Ajustes V3
+
+- Botões de exportação do período movidos para o final da tela.
+- Removida a função "Imprimir / salvar PDF".
+- Exportação PDF via html2canvas/jsPDF com relatório em fundo branco.
+- Removido o card "Total de registros" das métricas gerais.
+- Incluído gráfico de barras Treino x Jogo por dia.
+- Polígono da evolução compara últimos 15 dias com a quinzena anterior.
+- Incluídos ícones de informação nas legendas do polígono, títulos dos cards e métricas internas.
+- Mantida compatibilidade com a chave de localStorage atual.
+
+
+## Ajustes v4
+
+- Área de gráficos do período ajustada para 50% / 50% em desktop e tablet.
+- Gráfico de barras com rolagem horizontal quando houver muitos dias no período.
+- Exportação PDF agora monta um relatório com fundo branco, título e período avaliado.
+- Exportação PDF usa uma cópia completa do relatório para evitar cortes de cards e gráficos.
