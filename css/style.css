@@ -504,3 +504,6 @@ button,input,textarea{font:inherit}.app-shell{width:min(1180px,100%);margin:0 au
     grid-template-columns: 1fr;
   }
 }
+
+/* v6.2: campos de data usam seletor seguro para evitar travamento do date picker nativo no Android dentro do Avelitrix. */
+input[readonly][inputmode="none"]{cursor:pointer;}

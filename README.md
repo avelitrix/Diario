@@ -1,4 +1,4 @@
-# Avelitrix — Diário de Bordo v2.6
+# Avelitrix — Diário de Bordo v2.7
 
 Protótipo em HTML, CSS e JS puro para registro rápido de treino ou jogo por atleta juvenil.
 
@@ -151,3 +151,16 @@ e classifica o avatar em:
 - Confiante
 - Instável
 - Descontrole
+
+
+## v6.1 — correção de carregamento no celular
+
+- Removidos scripts CDN bloqueantes da abertura inicial.
+- Bibliotecas de PDF agora carregam somente quando o usuário toca em Exportar PDF.
+- Service worker atualizado para rede-primeiro nos arquivos principais, evitando cache antigo preso.
+- Mantida compatibilidade com localStorage `avelitrix_registros_v4`.
+
+
+## V6.2 - correção de data no Android
+
+Os campos de data do Diário e das Métricas usam agora um seletor seguro por prompt no formato `AAAA-MM-DD`. Isso evita travamento do seletor nativo de data em alguns celulares Android quando o Diário é aberto dentro do index/Avelitrix.

@@ -267,6 +267,41 @@ function todayISO() {
   return local.toISOString().slice(0, 10);
 }
 
+function isValidISODate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(value || ""))) return false;
+  const date = new Date(`${value}T12:00:00`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function setDateInputValue(input, iso) {
+  if (!input) return;
+  input.value = isValidISODate(iso) ? iso : todayISO();
+  input.dataset.iso = input.value;
+}
+
+function getDateInputValue(input, fallback = todayISO()) {
+  const value = input?.dataset?.iso || input?.value || fallback;
+  return isValidISODate(value) ? value : fallback;
+}
+
+function attachSafeDatePrompt(input, onChange, label = "data") {
+  if (!input) return;
+  input.setAttribute("readonly", "readonly");
+  input.setAttribute("inputmode", "none");
+  input.addEventListener("click", () => {
+    const current = getDateInputValue(input, todayISO());
+    const typed = window.prompt(`Digite a ${label} no formato AAAA-MM-DD`, current);
+    if (typed === null) return;
+    const next = String(typed).trim();
+    if (!isValidISODate(next)) {
+      alert("Data inválida. Use o formato AAAA-MM-DD. Exemplo: 2026-07-10.");
+      return;
+    }
+    setDateInputValue(input, next);
+    if (typeof onChange === "function") onChange(next);
+  });
+}
+
 function kindLabel(kind) {
   if (kind === "treino") return "Treino";
   if (kind === "jogo") return "Jogo";
@@ -885,7 +920,7 @@ function loadRadarRecord(record) {
   state.selectedModule = "radar";
   state.selectedKind = record.tipo;
   state.selectedDate = record.data;
-  $("#entryDate").value = record.data;
+  setDateInputValue($("#entryDate"), record.data);
   $("#radarTitle").value = record.titulo || "";
   const respostas = record.respostas || {};
   const form = $("#radarForm");
@@ -940,7 +975,7 @@ function loadRotaRecord(record) {
   state.selectedModule = "rota";
   state.selectedKind = record.tipo;
   state.selectedDate = record.data;
-  $("#entryDate").value = record.data;
+  setDateInputValue($("#entryDate"), record.data);
   $("#rotaTitle").value = record.titulo || "";
   const respostas = record.respostas || {};
   const form = $("#rotaForm");
@@ -959,7 +994,7 @@ function loadProtocolosRecord(record) {
   state.selectedModule = "protocolos";
   state.selectedKind = record.tipo;
   state.selectedDate = record.data;
-  $("#entryDate").value = record.data;
+  setDateInputValue($("#entryDate"), record.data);
   $("#protocolosTitle").value = record.titulo || "";
 
   const form = $("#protocolosForm");
@@ -1003,7 +1038,7 @@ function loadBemHojeRecord(record) {
   state.selectedModule = "bemHoje";
   state.selectedKind = record.tipo;
   state.selectedDate = record.data;
-  $("#entryDate").value = record.data;
+  setDateInputValue($("#entryDate"), record.data);
   $("#bemHojeTitle").value = record.titulo || "";
   const respostas = record.respostas || {};
   const form = $("#bemHojeForm");
@@ -1652,11 +1687,42 @@ function downloadJson(filename, data) {
   URL.revokeObjectURL(link.href);
 }
 
+const externalScriptPromises = {};
+function loadExternalScript(src) {
+  if (externalScriptPromises[src]) return externalScriptPromises[src];
+  externalScriptPromises[src] = new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing) {
+      existing.addEventListener("load", resolve, { once: true });
+      existing.addEventListener("error", reject, { once: true });
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = () => reject(new Error(`Falha ao carregar ${src}`));
+    document.head.appendChild(script);
+  });
+  return externalScriptPromises[src];
+}
+
+async function ensurePdfLibraries() {
+  if (!window.html2canvas) {
+    await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+  }
+  if (!window.jspdf?.jsPDF) {
+    await loadExternalScript("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+  }
+}
+
 async function exportPeriodPdf() {
   const report = $("#periodReport");
   if (!report) return;
-  if (!window.html2canvas || !window.jspdf?.jsPDF) {
-    alert("Bibliotecas de PDF não carregadas. Verifique a conexão com a internet e tente novamente.");
+  try {
+    await ensurePdfLibraries();
+  } catch (error) {
+    alert("Não consegui carregar as bibliotecas de PDF agora. Verifique a conexão e tente novamente.");
     return;
   }
 
@@ -1723,15 +1789,15 @@ function setupMetricsControls() {
   if (!start || !end) return;
   state.metricsStartDate = firstDayOfMonthISO(new Date());
   state.metricsEndDate = todayISO();
-  start.value = state.metricsStartDate;
-  end.value = state.metricsEndDate;
+  setDateInputValue(start, state.metricsStartDate);
+  setDateInputValue(end, state.metricsEndDate);
   const update = () => {
-    state.metricsStartDate = start.value || firstDayOfMonthISO(new Date());
-    state.metricsEndDate = end.value || todayISO();
+    state.metricsStartDate = getDateInputValue(start, firstDayOfMonthISO(new Date()));
+    state.metricsEndDate = getDateInputValue(end, todayISO());
     renderMetrics();
   };
-  start.addEventListener("change", update);
-  end.addEventListener("change", update);
+  attachSafeDatePrompt(start, update, "data inicial");
+  attachSafeDatePrompt(end, update, "data final");
   $("#exportPeriodJsonBtn")?.addEventListener("click", () => {
     const metrics = buildPeriodMetrics();
     downloadJson(`avelitrix-periodo-${metrics.periodo.inicio}-${metrics.periodo.fim}.json`, metrics);
@@ -1744,18 +1810,18 @@ function setupMetricsControls() {
 }
 
 function setupNavigation() {
-  $("#entryDate").value = todayISO();
-  state.selectedDate = $("#entryDate").value;
+  setDateInputValue($("#entryDate"), todayISO());
+  state.selectedDate = getDateInputValue($("#entryDate"));
   renderRecords();
   updateContextLabel();
   if (!history.state) history.replaceState({ screen: "home" }, "", "#home");
 
-  $("#entryDate").addEventListener("change", (event) => {
-    state.selectedDate = event.target.value;
+  attachSafeDatePrompt($("#entryDate"), (nextDate) => {
+    state.selectedDate = nextDate;
     renderRecords();
     renderMetrics();
     updateContextLabel();
-  });
+  }, "data do diário");
 
   $("#recordsList").addEventListener("click", (event) => {
     const card = event.target.closest("[data-record-id]");
