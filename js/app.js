@@ -1,6 +1,89 @@
 /* Avelitrix — protótipo local.
    Preparado para futura integração com Supabase: ver objeto AvelitrixStore. */
 
+
+/* Debug visual opcional: abrir com ?debug=1#home */
+const AvelitrixDebug = (() => {
+  const params = new URLSearchParams(window.location.search || "");
+  const enabled = params.has("debug") || params.get("debug") === "1";
+  const lines = [];
+  let panel = null;
+  let bodyEl = null;
+  const now = () => new Date().toLocaleTimeString("pt-BR", { hour12: false });
+  const stringify = (value) => {
+    try {
+      if (value instanceof Error) return `${value.name}: ${value.message}`;
+      if (typeof value === "string") return value;
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  };
+  const ensurePanel = () => {
+    if (!enabled || panel) return panel;
+    bodyEl = document.body;
+    if (!bodyEl) return null;
+    const style = document.createElement("style");
+    style.textContent = `
+      #avelitrixDebugPanel{position:fixed;left:8px;right:8px;bottom:8px;z-index:999999;border:1px solid rgba(164,255,210,.55);background:rgba(2,12,18,.94);color:#eaffff;border-radius:14px;font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;box-shadow:0 12px 35px rgba(0,0,0,.45);max-height:38vh;display:flex;flex-direction:column;overflow:hidden}
+      #avelitrixDebugPanel.collapsed{max-height:42px}
+      #avelitrixDebugHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid rgba(164,255,210,.2);background:rgba(14,42,52,.9);font-weight:800}
+      #avelitrixDebugHead button{border:1px solid rgba(164,255,210,.3);border-radius:10px;background:rgba(10,35,43,.85);color:#fff;padding:4px 7px;font:inherit}
+      #avelitrixDebugLog{padding:8px 10px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+      #avelitrixDebugLog .ok{color:#baffdb}.warn{color:#ffd979}.err{color:#ff9b9b}.info{color:#9feaff}
+    `;
+    document.head.appendChild(style);
+    panel = document.createElement("div");
+    panel.id = "avelitrixDebugPanel";
+    panel.innerHTML = `<div id="avelitrixDebugHead"><span>AVELITRIX DEBUG</span><span><button type="button" id="avelitrixDebugCopy">copiar</button><button type="button" id="avelitrixDebugMin">min</button></span></div><div id="avelitrixDebugLog"></div>`;
+    bodyEl.appendChild(panel);
+    panel.querySelector("#avelitrixDebugMin").addEventListener("click", () => panel.classList.toggle("collapsed"));
+    panel.querySelector("#avelitrixDebugCopy").addEventListener("click", async () => {
+      const text = lines.map((l) => `[${l.time}] ${l.level.toUpperCase()} ${l.msg}`).join("\n");
+      try { await navigator.clipboard.writeText(text); log("ok", "logs copiados para a área de transferência"); }
+      catch { log("warn", "não consegui copiar; use print da tela"); }
+    });
+    return panel;
+  };
+  const repaint = () => {
+    if (!enabled) return;
+    const p = ensurePanel();
+    if (!p) return;
+    const logEl = p.querySelector("#avelitrixDebugLog");
+    logEl.innerHTML = lines.slice(-80).map((l) => `<div class="${l.level}">[${l.time}] ${l.level.toUpperCase()} ${l.msg}</div>`).join("");
+    logEl.scrollTop = logEl.scrollHeight;
+  };
+  const log = (level, ...parts) => {
+    const msg = parts.map(stringify).join(" ");
+    lines.push({ time: now(), level, msg });
+    if (enabled) repaint();
+    if (level === "err") console.error("[AvelitrixDebug]", msg);
+    else if (level === "warn") console.warn("[AvelitrixDebug]", msg);
+    else console.log("[AvelitrixDebug]", msg);
+  };
+  if (enabled) {
+    document.addEventListener("DOMContentLoaded", () => {
+      ensurePanel();
+      log("ok", "debug ligado", location.href);
+      log("info", "userAgent", navigator.userAgent);
+      log("info", "viewport", `${window.innerWidth}x${window.innerHeight}`, "dpr", window.devicePixelRatio);
+      try { log("info", "localStorage keys", Object.keys(localStorage).join(", ") || "vazio"); } catch (e) { log("err", "localStorage indisponível", e); }
+      if (navigator.serviceWorker) {
+        navigator.serviceWorker.getRegistration().then((reg) => log("info", "serviceWorker", reg ? (reg.active?.scriptURL || "registrado sem active") : "sem registro")).catch((e) => log("err", "SW getRegistration", e));
+      } else {
+        log("warn", "serviceWorker não suportado");
+      }
+      document.querySelectorAll("img").forEach((img) => {
+        img.addEventListener("error", () => log("err", "imagem falhou", img.getAttribute("src") || img.alt || "sem src"));
+        img.addEventListener("load", () => log("ok", "imagem carregou", img.getAttribute("src") || img.alt || "sem src"), { once: true });
+      });
+    });
+    window.addEventListener("error", (event) => log("err", "window.error", event.message, event.filename ? `${event.filename}:${event.lineno}:${event.colno}` : ""));
+    window.addEventListener("unhandledrejection", (event) => log("err", "promise rejection", event.reason));
+  }
+  return { enabled, log, ok: (...p) => log("ok", ...p), info: (...p) => log("info", ...p), warn: (...p) => log("warn", ...p), err: (...p) => log("err", ...p) };
+})();
+
 const screens = {
   home: document.getElementById("homeScreen"),
   context: document.getElementById("contextScreen"),
@@ -2136,19 +2219,38 @@ function setupForms() {
 }
 
 function bootAvelitrix() {
+  const step = (name, fn) => {
+    AvelitrixDebug.info("iniciando", name);
+    const result = fn();
+    AvelitrixDebug.ok("concluído", name);
+    return result;
+  };
   try {
-    renderProtocolos();
-    setupSafeDatePickerControls();
-    setupNavigation();
-    setupMetricsControls();
-    setupInfoModal();
-    setupExampleFields();
-    setupForms();
-    setupRotaHelpers();
-    setupRadarHelpers();
-    updateRotaView();
-    updateRadarView();
+    AvelitrixDebug.info("boot iniciado");
+    step("renderProtocolos", renderProtocolos);
+    step("setupSafeDatePickerControls", setupSafeDatePickerControls);
+    step("setupNavigation", setupNavigation);
+    step("setupMetricsControls", setupMetricsControls);
+    step("setupInfoModal", setupInfoModal);
+    step("setupExampleFields", setupExampleFields);
+    step("setupForms", setupForms);
+    step("setupRotaHelpers", setupRotaHelpers);
+    step("setupRadarHelpers", setupRadarHelpers);
+    step("updateRotaView", updateRotaView);
+    step("updateRadarView", updateRadarView);
+    try {
+      const registros = AvelitrixStore.all();
+      AvelitrixDebug.ok("boot finalizado", {
+        selectedDate: state.selectedDate,
+        registros: registros.length,
+        entryDate: document.getElementById("entryDate")?.value || "",
+        hash: location.hash || "sem hash",
+      });
+    } catch (e) {
+      AvelitrixDebug.warn("boot finalizado, mas não consegui ler resumo", e);
+    }
   } catch (error) {
+    AvelitrixDebug.err("Falha ao iniciar Avelitrix", error);
     console.error("Falha ao iniciar Avelitrix", error);
     const label = document.getElementById("currentContextLabel");
     if (label) label.textContent = "Falha ao iniciar. Recarregue a página ou limpe o cache do site.";
@@ -2158,11 +2260,11 @@ function bootAvelitrix() {
 bootAvelitrix();
 
 if ("caches" in window) {
-  caches.keys().then((keys) => keys.filter((key) => /^avelitrix-diario-v/.test(key) && key !== "avelitrix-diario-v6-3").forEach((key) => caches.delete(key))).catch(() => null);
+  caches.keys().then((keys) => keys.filter((key) => /^avelitrix-diario-v/.test(key) && key !== "avelitrix-diario-v6-4-debug").forEach((key) => caches.delete(key))).catch(() => null);
 }
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js?v=6.3").catch(() => null);
+    navigator.serviceWorker.register("./service-worker.js?v=6.4-debug").catch(() => null);
   });
 }

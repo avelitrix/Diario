@@ -1,4 +1,4 @@
-const CACHE_NAME = "avelitrix-diario-v6-3";
+const CACHE_NAME = "avelitrix-diario-v6-4-debug";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
