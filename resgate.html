@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resgate de Dados — Avelitrix</title>
+<style>
+  :root{
+    --bg:#06131b;
+    --panel:#0b2230;
+    --line:rgba(52,237,255,.28);
+    --green:#9dff65;
+    --text:#f2feff;
+    --muted:#a8c9d1;
+    --danger:#ff7777;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:linear-gradient(180deg,#06131b,#02080d 80%);
+    color:var(--text);
+    font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    padding:18px;
+  }
+  main{
+    max-width:760px;
+    margin:0 auto;
+  }
+  .card{
+    border:1px solid var(--line);
+    border-radius:22px;
+    background:rgba(8,28,39,.86);
+    padding:18px;
+    margin-bottom:14px;
+    box-shadow:0 0 28px rgba(52,237,255,.08);
+  }
+  small{
+    color:#baffdb;
+    text-transform:uppercase;
+    letter-spacing:.14em;
+    font-weight:900;
+  }
+  h1{
+    margin:.25rem 0 .5rem;
+    font-size:1.65rem;
+  }
+  p{color:var(--muted);line-height:1.45}
+  button{
+    width:100%;
+    border:1px solid rgba(52,237,255,.30);
+    border-radius:16px;
+    background:rgba(10,55,65,.86);
+    color:white;
+    padding:14px;
+    margin:7px 0;
+    font-weight:900;
+    font-size:1rem;
+  }
+  button.primary{
+    border-color:rgba(157,255,101,.65);
+    background:linear-gradient(135deg,rgba(30,100,70,.95),rgba(8,45,58,.95));
+  }
+  button.warn{
+    border-color:rgba(255,200,120,.45);
+    background:rgba(90,58,20,.75);
+  }
+  .status{
+    border:1px solid rgba(157,255,101,.24);
+    background:rgba(157,255,101,.08);
+    border-radius:16px;
+    padding:12px;
+    color:#eaffdf;
+    white-space:pre-wrap;
+    line-height:1.45;
+    font-size:.92rem;
+  }
+  textarea{
+    width:100%;
+    min-height:260px;
+    border:1px solid rgba(52,237,255,.24);
+    border-radius:16px;
+    background:#030b10;
+    color:#eaffff;
+    padding:12px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:.78rem;
+  }
+  .danger{color:var(--danger)}
+</style>
+</head>
+<body>
+<main>
+  <section class="card">
+    <small>Avelitrix</small>
+    <h1>Resgate seguro de dados</h1>
+    <p>Esta página só lê o <strong>localStorage</strong> do navegador. Ela não apaga registros, não limpa cache e não altera o Diário.</p>
+    <p>Use esta página no <strong>mesmo celular</strong> onde os registros foram feitos.</p>
+  </section>
+
+  <section class="card">
+    <h2>1. Verificar dados encontrados</h2>
+    <button class="primary" onclick="analisar()">Verificar localStorage</button>
+    <div id="status" class="status">Aguardando verificação...</div>
+  </section>
+
+  <section class="card">
+    <h2>2. Fazer backup</h2>
+    <button class="primary" onclick="baixarBackup()">Baixar backup completo em JSON</button>
+    <button onclick="copiarBackup()">Copiar backup para a área de transferência</button>
+    <p>Se o download falhar no celular, use o botão de copiar e cole o conteúdo em uma nota, WhatsApp para você mesmo ou e-mail.</p>
+  </section>
+
+  <section class="card">
+    <h2>3. Conteúdo do backup</h2>
+    <textarea id="saida" readonly></textarea>
+  </section>
+
+  <section class="card">
+    <h2>Ferramenta opcional</h2>
+    <p class="danger">Use apenas se o app continuar travando depois do backup feito.</p>
+    <button class="warn" onclick="desregistrarSW()">Desativar service worker sem apagar localStorage</button>
+    <p>Isso não executa <code>localStorage.clear()</code>. Ele só tenta desregistrar o service worker. Mesmo assim, faça backup antes.</p>
+  </section>
+</main>
+
+<script>
+const CHAVE_PRINCIPAL = 'avelitrix_registros_v4';
+
+function montarBackup(){
+  const todas = {};
+  for(let i=0;i<localStorage.length;i++){
+    const k = localStorage.key(i);
+    todas[k] = localStorage.getItem(k);
+  }
+
+  let registros = [];
+  try{
+    registros = JSON.parse(localStorage.getItem(CHAVE_PRINCIPAL) || '[]');
+  }catch(e){
+    registros = { erro: String(e), bruto: localStorage.getItem(CHAVE_PRINCIPAL) };
+  }
+
+  return {
+    tipo: 'backup_avelitrix_localStorage',
+    origem: location.origin,
+    dataBackup: new Date().toISOString(),
+    chavePrincipal: CHAVE_PRINCIPAL,
+    totalChaves: localStorage.length,
+    totalRegistrosChavePrincipal: Array.isArray(registros) ? registros.length : null,
+    registros,
+    localStorageCompleto: todas
+  };
+}
+
+function atualizarSaida(){
+  const backup = montarBackup();
+  const texto = JSON.stringify(backup, null, 2);
+  document.getElementById('saida').value = texto;
+  return { backup, texto };
+}
+
+function analisar(){
+  const { backup } = atualizarSaida();
+  const chaves = Object.keys(backup.localStorageCompleto);
+  const temPrincipal = Object.prototype.hasOwnProperty.call(backup.localStorageCompleto, CHAVE_PRINCIPAL);
+
+  document.getElementById('status').textContent =
+`Origem: ${backup.origem}
+Chaves encontradas no localStorage: ${backup.totalChaves}
+Chave principal (${CHAVE_PRINCIPAL}): ${temPrincipal ? 'ENCONTRADA' : 'NÃO ENCONTRADA'}
+Registros na chave principal: ${backup.totalRegistrosChavePrincipal ?? 'não foi possível contar'}
+
+Chaves:
+- ${chaves.join('\n- ')}`;
+}
+
+function baixarBackup(){
+  const { texto } = atualizarSaida();
+  const blob = new Blob([texto], {type:'application/json;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+  a.href = url;
+  a.download = `backup_avelitrix_${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{
+    URL.revokeObjectURL(url);
+    a.remove();
+  }, 1000);
+  document.getElementById('status').textContent += '\n\nBackup solicitado para download.';
+}
+
+async function copiarBackup(){
+  const { texto } = atualizarSaida();
+  try{
+    await navigator.clipboard.writeText(texto);
+    document.getElementById('status').textContent += '\n\nBackup copiado para a área de transferência.';
+  }catch(e){
+    document.getElementById('status').textContent += '\n\nNão consegui copiar automaticamente. Selecione o texto do campo e copie manualmente.';
+    document.getElementById('saida').focus();
+    document.getElementById('saida').select();
+  }
+}
+
+async function desregistrarSW(){
+  if(!confirm('Isso não apaga localStorage, mas só faça depois de salvar backup. Continuar?')) return;
+  if(!('serviceWorker' in navigator)){
+    document.getElementById('status').textContent += '\n\nService worker não suportado neste navegador.';
+    return;
+  }
+  const regs = await navigator.serviceWorker.getRegistrations();
+  let count = 0;
+  for(const reg of regs){
+    await reg.unregister();
+    count++;
+  }
+  document.getElementById('status').textContent += `\n\nService workers desativados: ${count}. Feche e reabra o navegador.`;
+}
+
+analisar();
+</script>
+</body>
+</html>
