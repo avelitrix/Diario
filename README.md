@@ -174,3 +174,20 @@ https://avelitrix.github.io/Diario/?debug=1#home
 ```
 
 O painel mostra a sequência de inicialização, erros JavaScript, localStorage, status do service worker, imagens carregadas/falhas e dados básicos da tela.
+
+
+## Depuração no Android
+
+Abra com:
+
+```text
+https://avelitrix.github.io/Diario/?debug=1#home
+```
+
+Se a tela ficar branca ou lenta por cache antigo/service worker, abra uma vez com:
+
+```text
+https://avelitrix.github.io/Diario/?resetSW=1&debug=1#home
+```
+
+Depois feche o Chrome e reabra com `?v=6-5#home`.

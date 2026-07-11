@@ -1,3 +1,4 @@
+if(window.__avelitrixEarlyDebugLog) window.__avelitrixEarlyDebugLog("ok","app.js começou a executar");
 /* Avelitrix — protótipo local.
    Preparado para futura integração com Supabase: ver objeto AvelitrixStore. */
 
@@ -2257,14 +2258,21 @@ function bootAvelitrix() {
   }
 }
 
+if(window.__avelitrixEarlyDebugLog) window.__avelitrixEarlyDebugLog("info","chamando bootAvelitrix");
 bootAvelitrix();
+if(window.__avelitrixEarlyDebugLog) window.__avelitrixEarlyDebugLog("ok","bootAvelitrix retornou");
 
 if ("caches" in window) {
-  caches.keys().then((keys) => keys.filter((key) => /^avelitrix-diario-v/.test(key) && key !== "avelitrix-diario-v6-4-debug").forEach((key) => caches.delete(key))).catch(() => null);
+  caches.keys().then((keys) => keys.filter((key) => /^avelitrix-diario-v/.test(key) && key !== "avelitrix-diario-v6-5-emergency").forEach((key) => caches.delete(key))).catch(() => null);
 }
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js?v=6.4-debug").catch(() => null);
+    const qs = new URLSearchParams(location.search || "");
+    if (qs.has("debug") || qs.has("resetSW")) {
+      AvelitrixDebug.warn("debug ativo: não vou registrar service worker neste carregamento");
+      return;
+    }
+    navigator.serviceWorker.register("./service-worker.js?v=6.5-emergency").catch(() => null);
   });
 }

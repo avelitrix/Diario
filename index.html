@@ -6,12 +6,55 @@
   <title>Avelitrix | Diário de Bordo</title>
   <meta name="description" content="Avelitrix — Diário de Bordo para registros rápidos de treino e jogo." />
   <meta name="theme-color" content="#0f3d35" />
-  <link rel="manifest" href="manifest.webmanifest?v=6.4-debug" />
+  <link rel="manifest" href="manifest.webmanifest?v=6.5-emergency" />
   <link rel="icon" href="assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
-  <link rel="stylesheet" href="css/style.css?v=6.4-debug" />
+  <script>
+    (function(){
+      var q = location.search || "";
+      var debug = q.indexOf("debug") !== -1 || q.indexOf("resetSW") !== -1;
+      if(debug) document.documentElement.classList.add("avelitrix-debug");
+      window.__avelitrixEarlyLog = [];
+      function line(level,msg){
+        var t = new Date().toLocaleTimeString("pt-BR",{hour12:false});
+        var text = "["+t+"] "+level.toUpperCase()+" "+msg;
+        window.__avelitrixEarlyLog.push(text);
+        var el = document.getElementById("avelitrixEarlyDebug");
+        if(el){ el.textContent = window.__avelitrixEarlyLog.slice(-80).join("\n"); el.scrollTop = el.scrollHeight; }
+        try { console[level === "err" ? "error" : level === "warn" ? "warn" : "log"]("[AvelitrixEarly]", msg); } catch(e) {}
+      }
+      window.__avelitrixEarlyDebugLog = line;
+      line("ok","index iniciou: "+location.href);
+      window.addEventListener("error",function(e){ line("err","window.error: "+e.message+" "+(e.filename||"")+":"+(e.lineno||"")); });
+      window.addEventListener("unhandledrejection",function(e){ line("err","promise rejection: "+(e.reason && (e.reason.message || e.reason) || "sem razão")); });
+      document.addEventListener("DOMContentLoaded",function(){ line("ok","DOMContentLoaded"); });
+      window.addEventListener("load",function(){ line("ok","window load"); });
+      if(debug && "serviceWorker" in navigator){
+        navigator.serviceWorker.getRegistrations().then(function(regs){
+          line("info","service workers encontrados: "+regs.length);
+          if(q.indexOf("resetSW") !== -1){
+            regs.forEach(function(r){ r.unregister().then(function(ok){ line("warn","SW unregister: "+ok); }); });
+            if("caches" in window){ caches.keys().then(function(keys){ keys.forEach(function(k){ caches.delete(k).then(function(){ line("warn","cache removido: "+k); }); }); }); }
+          }
+        }).catch(function(e){ line("err","SW check falhou: "+e.message); });
+      }
+    })();
+  </script>
+  <style>
+    html,body{margin:0;min-height:100%;background:#06131b;color:#f2feff;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;}
+    .app-shell{width:min(1180px,96vw);margin:0 auto;padding:16px 0 48px;}
+    .topbar,.hero-card,.records-panel,.orbital-avatar-panel,.metrics-panel{border:1px solid rgba(164,255,210,.18);border-radius:24px;background:linear-gradient(135deg,rgba(52,237,255,.08),rgba(157,255,101,.03)),rgba(7,22,31,.92);padding:18px;margin:14px 0;}
+    .eyebrow{color:#baffdb;text-transform:uppercase;letter-spacing:.16em;font-weight:900;font-size:.74rem;margin:0 0 8px;}
+    h1,h2,h3{margin:.2rem 0 .7rem;color:#fff}.muted{color:#b9d0d6}.primary-ghost-btn,.ghost-btn{border:1px solid rgba(52,237,255,.35);background:rgba(7,55,62,.72);color:#fff;border-radius:999px;padding:12px 18px;font-weight:800}.date-card input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:14px;color:#fff;padding:12px 14px;}
+    #avelitrixEarlyDebug{position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;border:1px solid rgba(164,255,210,.55);background:rgba(2,12,18,.96);color:#eaffff;border-radius:14px;font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;box-shadow:0 12px 35px rgba(0,0,0,.45);max-height:42vh;overflow:auto;padding:10px;display:none;white-space:pre-wrap;word-break:break-word;}
+    html.avelitrix-debug #avelitrixEarlyDebug{display:block;}
+  </style>
+  <link rel="preload" href="css/style.css?v=6.5-emergency" as="style" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="css/style.css?v=6.5-emergency" /></noscript>
 </head>
 <body>
+  <div id="avelitrixEarlyDebug">[debug] aguardando HTML...</div>
+  <script>if(window.__avelitrixEarlyDebugLog) window.__avelitrixEarlyDebugLog("ok","body iniciou");</script>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand-block">
@@ -791,6 +834,6 @@
     </article>
   </template>
 
-  <script src="js/app.js?v=6.4-debug" defer></script>
+  <script src="js/app.js?v=6.5-emergency" defer></script>
 </body>
 </html>

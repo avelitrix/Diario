@@ -1,30 +1,11 @@
-const CACHE_NAME = "avelitrix-diario-v6-4-debug";
-
-self.addEventListener("install", (event) => {
-  self.skipWaiting();
-});
-
+const CACHE_NAME = "avelitrix-diario-v6-5-emergency";
+self.addEventListener("install", (event) => { self.skipWaiting(); });
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => /^avelitrix-diario-v/.test(k) && k !== CACHE_NAME).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-
 self.addEventListener("fetch", (event) => {
-  const request = event.request;
-  if (request.method !== "GET") return;
-  const url = new URL(request.url);
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-
-  // Network-first simples para evitar cache antigo preso no celular/PWA.
-  event.respondWith(
-    fetch(request, { cache: "no-store" })
-      .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => null);
-        return response;
-      })
-      .catch(() => caches.match(request))
-  );
+  event.respondWith(fetch(event.request, { cache: "no-store" }).catch(() => caches.match(event.request)));
 });
