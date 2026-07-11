@@ -284,21 +284,87 @@ function getDateInputValue(input, fallback = todayISO()) {
   return isValidISODate(value) ? value : fallback;
 }
 
-function attachSafeDatePrompt(input, onChange, label = "data") {
-  if (!input) return;
-  input.setAttribute("readonly", "readonly");
-  input.setAttribute("inputmode", "none");
-  input.addEventListener("click", () => {
-    const current = getDateInputValue(input, todayISO());
-    const typed = window.prompt(`Digite a ${label} no formato AAAA-MM-DD`, current);
-    if (typed === null) return;
-    const next = String(typed).trim();
+function addDaysISO(iso, days) {
+  const base = isValidISODate(iso) ? iso : todayISO();
+  const date = new Date(`${base}T12:00:00`);
+  date.setDate(date.getDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+const SafeDatePicker = {
+  input: null,
+  onChange: null,
+  label: "data",
+  open(input, onChange, label = "data") {
+    this.input = input;
+    this.onChange = onChange;
+    this.label = label;
+    const modal = document.getElementById("safeDateModal");
+    const value = document.getElementById("safeDateValue");
+    const title = document.getElementById("safeDateTitle");
+    if (!modal || !value) return;
+    title.textContent = `Alterar ${label}`;
+    value.value = getDateInputValue(input, todayISO());
+    modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
+    setTimeout(() => value.focus(), 80);
+  },
+  close() {
+    const modal = document.getElementById("safeDateModal");
+    if (!modal) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+  },
+  apply() {
+    const valueEl = document.getElementById("safeDateValue");
+    const next = String(valueEl?.value || "").trim();
     if (!isValidISODate(next)) {
       alert("Data inválida. Use o formato AAAA-MM-DD. Exemplo: 2026-07-10.");
       return;
     }
-    setDateInputValue(input, next);
-    if (typeof onChange === "function") onChange(next);
+    setDateInputValue(this.input, next);
+    if (typeof this.onChange === "function") this.onChange(next);
+    this.close();
+  },
+  shift(days) {
+    const valueEl = document.getElementById("safeDateValue");
+    if (!valueEl) return;
+    valueEl.value = addDaysISO(valueEl.value || todayISO(), days);
+  },
+};
+
+function setupSafeDatePickerControls() {
+  const modal = document.getElementById("safeDateModal");
+  if (!modal || modal.dataset.ready === "1") return;
+  modal.dataset.ready = "1";
+  document.getElementById("safeDateClose")?.addEventListener("click", () => SafeDatePicker.close());
+  document.getElementById("safeDateCancel")?.addEventListener("click", () => SafeDatePicker.close());
+  document.getElementById("safeDateApply")?.addEventListener("click", () => SafeDatePicker.apply());
+  document.getElementById("safeDatePrev")?.addEventListener("click", () => SafeDatePicker.shift(-1));
+  document.getElementById("safeDateNext")?.addEventListener("click", () => SafeDatePicker.shift(1));
+  document.getElementById("safeDateToday")?.addEventListener("click", () => {
+    const valueEl = document.getElementById("safeDateValue");
+    if (valueEl) valueEl.value = todayISO();
+  });
+  document.getElementById("safeDateValue")?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") SafeDatePicker.apply();
+    if (event.key === "Escape") SafeDatePicker.close();
+  });
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) SafeDatePicker.close();
+  });
+}
+
+function attachSafeDatePrompt(input, onChange, label = "data") {
+  if (!input) return;
+  setupSafeDatePickerControls();
+  input.setAttribute("readonly", "readonly");
+  input.setAttribute("inputmode", "none");
+  input.setAttribute("autocomplete", "off");
+  input.addEventListener("click", (event) => {
+    event.preventDefault();
+    input.blur();
+    SafeDatePicker.open(input, onChange, label);
   });
 }
 
@@ -2069,20 +2135,34 @@ function setupForms() {
   });
 }
 
-renderProtocolos();
-setupNavigation();
-setupMetricsControls();
-setupInfoModal();
-setupExampleFields();
-setupForms();
-setupRotaHelpers();
-setupRadarHelpers();
-updateRotaView();
-updateRadarView();
+function bootAvelitrix() {
+  try {
+    renderProtocolos();
+    setupSafeDatePickerControls();
+    setupNavigation();
+    setupMetricsControls();
+    setupInfoModal();
+    setupExampleFields();
+    setupForms();
+    setupRotaHelpers();
+    setupRadarHelpers();
+    updateRotaView();
+    updateRadarView();
+  } catch (error) {
+    console.error("Falha ao iniciar Avelitrix", error);
+    const label = document.getElementById("currentContextLabel");
+    if (label) label.textContent = "Falha ao iniciar. Recarregue a página ou limpe o cache do site.";
+  }
+}
 
+bootAvelitrix();
+
+if ("caches" in window) {
+  caches.keys().then((keys) => keys.filter((key) => /^avelitrix-diario-v/.test(key) && key !== "avelitrix-diario-v6-3").forEach((key) => caches.delete(key))).catch(() => null);
+}
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch(() => null);
+    navigator.serviceWorker.register("./service-worker.js?v=6.3").catch(() => null);
   });
 }

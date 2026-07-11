@@ -1,4 +1,4 @@
-# Avelitrix — Diário de Bordo v2.7
+# Avelitrix — Diário de Bordo v2.8
 
 Protótipo em HTML, CSS e JS puro para registro rápido de treino ou jogo por atleta juvenil.
 

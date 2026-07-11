@@ -507,3 +507,89 @@ button,input,textarea{font:inherit}.app-shell{width:min(1180px,100%);margin:0 au
 
 /* v6.2: campos de data usam seletor seguro para evitar travamento do date picker nativo no Android dentro do Avelitrix. */
 input[readonly][inputmode="none"]{cursor:pointer;}
+
+
+/* v6.3 — seletor de data seguro para Android/Chrome/PWA */
+.date-card input,
+.period-controls input {
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.safe-date-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: none;
+  place-items: center;
+  padding: 18px;
+  background: rgba(0, 0, 0, .66);
+  backdrop-filter: blur(8px);
+}
+.safe-date-modal.open {
+  display: grid;
+}
+.safe-date-card {
+  width: min(440px, 94vw);
+  border: 1px solid rgba(103, 255, 204, .28);
+  border-radius: 24px;
+  padding: 18px;
+  background: linear-gradient(135deg, rgba(30, 64, 84, .95), rgba(5, 20, 27, .98));
+  box-shadow: 0 24px 70px rgba(0,0,0,.55), inset 0 0 32px rgba(103,255,204,.05);
+}
+.safe-date-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+.safe-date-head h3 {
+  margin: .2rem 0 .4rem;
+}
+.safe-date-close {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.22);
+  color: #fff;
+  background: rgba(255,255,255,.08);
+  font-size: 1.35rem;
+  font-weight: 900;
+}
+.safe-date-help {
+  margin: 8px 0 12px;
+}
+.safe-date-input {
+  width: 100%;
+  height: 52px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.22);
+  background: rgba(0,0,0,.18);
+  color: #fff;
+  padding: 0 14px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  outline: none;
+}
+.safe-date-input:focus {
+  border-color: rgba(103,255,204,.7);
+  box-shadow: 0 0 0 3px rgba(103,255,204,.08);
+}
+.safe-date-actions,
+.safe-date-footer {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.safe-date-footer {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 16px;
+}
+.safe-date-footer .primary-ghost-btn {
+  width: 100%;
+}
+@media (max-width: 560px) {
+  .safe-date-card { padding: 16px; }
+  .safe-date-actions { grid-template-columns: 1fr; }
+}

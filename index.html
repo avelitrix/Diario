@@ -6,9 +6,10 @@
   <title>Avelitrix | Diário de Bordo</title>
   <meta name="description" content="Avelitrix — Diário de Bordo para registros rápidos de treino e jogo." />
   <meta name="theme-color" content="#0f3d35" />
-  <link rel="manifest" href="manifest.webmanifest?v=6.2" />
+  <link rel="manifest" href="manifest.webmanifest?v=6.3" />
+  <link rel="icon" href="assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
-  <link rel="stylesheet" href="css/style.css?v=6.2" />
+  <link rel="stylesheet" href="css/style.css?v=6.3" />
 </head>
 <body>
   <div class="app-shell">
@@ -745,6 +746,29 @@
 
   </div>
 
+  <div id="safeDateModal" class="safe-date-modal" aria-hidden="true">
+    <div class="safe-date-card" role="dialog" aria-modal="true" aria-labelledby="safeDateTitle">
+      <div class="safe-date-head">
+        <div>
+          <p class="eyebrow">Selecionar data</p>
+          <h3 id="safeDateTitle">Alterar dia</h3>
+        </div>
+        <button type="button" class="safe-date-close" id="safeDateClose" aria-label="Fechar">×</button>
+      </div>
+      <p class="muted safe-date-help">Use os botões abaixo ou digite no formato AAAA-MM-DD.</p>
+      <input id="safeDateValue" class="safe-date-input" type="text" inputmode="numeric" autocomplete="off" placeholder="2026-07-10" />
+      <div class="safe-date-actions">
+        <button type="button" class="ghost-btn small" id="safeDatePrev">− 1 dia</button>
+        <button type="button" class="ghost-btn small" id="safeDateToday">Hoje</button>
+        <button type="button" class="ghost-btn small" id="safeDateNext">+ 1 dia</button>
+      </div>
+      <div class="safe-date-footer">
+        <button type="button" class="ghost-btn small" id="safeDateCancel">Cancelar</button>
+        <button type="button" class="primary-ghost-btn" id="safeDateApply">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
   <template id="protocolTemplate">
     <article class="protocol-card" data-protocol-id="" data-value="0">
       <button class="protocol-image-zone" type="button" aria-label="Marcar protocolo">
@@ -767,6 +791,6 @@
     </article>
   </template>
 
-  <script src="js/app.js?v=6.2" defer></script>
+  <script src="js/app.js?v=6.3" defer></script>
 </body>
 </html>
