@@ -357,14 +357,33 @@ function isValidISODate(value) {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+function formatDateBR(iso) {
+  if (!isValidISODate(iso)) return "";
+  const [year, month, day] = iso.split("-");
+  return `${day}/${month}/${year}`;
+}
+
+function parseDateBR(value) {
+  const raw = String(value || "").trim();
+  const br = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (br) {
+    const iso = `${br[3]}-${br[2]}-${br[1]}`;
+    return isValidISODate(iso) ? iso : null;
+  }
+  return isValidISODate(raw) ? raw : null;
+}
+
 function setDateInputValue(input, iso) {
   if (!input) return;
-  input.value = isValidISODate(iso) ? iso : todayISO();
-  input.dataset.iso = input.value;
+  const safe = isValidISODate(iso) ? iso : todayISO();
+  input.dataset.iso = safe;
+  input.value = formatDateBR(safe);
+  const proxy = input._avelitrixDateProxy;
+  if (proxy) proxy.value = safe;
 }
 
 function getDateInputValue(input, fallback = todayISO()) {
-  const value = input?.dataset?.iso || input?.value || fallback;
+  const value = input?.dataset?.iso || parseDateBR(input?.value) || fallback;
   return isValidISODate(value) ? value : fallback;
 }
 
@@ -375,80 +394,51 @@ function addDaysISO(iso, days) {
   return date.toISOString().slice(0, 10);
 }
 
-const SafeDatePicker = {
-  input: null,
-  onChange: null,
-  label: "data",
-  open(input, onChange, label = "data") {
-    this.input = input;
-    this.onChange = onChange;
-    this.label = label;
-    const modal = document.getElementById("safeDateModal");
-    const value = document.getElementById("safeDateValue");
-    const title = document.getElementById("safeDateTitle");
-    if (!modal || !value) return;
-    title.textContent = `Alterar ${label}`;
-    value.value = getDateInputValue(input, todayISO());
-    modal.classList.add("open");
-    modal.setAttribute("aria-hidden", "false");
-    setTimeout(() => value.focus(), 80);
-  },
-  close() {
-    const modal = document.getElementById("safeDateModal");
-    if (!modal) return;
-    modal.classList.remove("open");
-    modal.setAttribute("aria-hidden", "true");
-  },
-  apply() {
-    const valueEl = document.getElementById("safeDateValue");
-    const next = String(valueEl?.value || "").trim();
-    if (!isValidISODate(next)) {
-      alert("Data inválida. Use o formato AAAA-MM-DD. Exemplo: 2026-07-10.");
-      return;
-    }
-    setDateInputValue(this.input, next);
-    if (typeof this.onChange === "function") this.onChange(next);
-    this.close();
-  },
-  shift(days) {
-    const valueEl = document.getElementById("safeDateValue");
-    if (!valueEl) return;
-    valueEl.value = addDaysISO(valueEl.value || todayISO(), days);
-  },
-};
-
 function setupSafeDatePickerControls() {
-  const modal = document.getElementById("safeDateModal");
-  if (!modal || modal.dataset.ready === "1") return;
-  modal.dataset.ready = "1";
-  document.getElementById("safeDateClose")?.addEventListener("click", () => SafeDatePicker.close());
-  document.getElementById("safeDateCancel")?.addEventListener("click", () => SafeDatePicker.close());
-  document.getElementById("safeDateApply")?.addEventListener("click", () => SafeDatePicker.apply());
-  document.getElementById("safeDatePrev")?.addEventListener("click", () => SafeDatePicker.shift(-1));
-  document.getElementById("safeDateNext")?.addEventListener("click", () => SafeDatePicker.shift(1));
-  document.getElementById("safeDateToday")?.addEventListener("click", () => {
-    const valueEl = document.getElementById("safeDateValue");
-    if (valueEl) valueEl.value = todayISO();
-  });
-  document.getElementById("safeDateValue")?.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") SafeDatePicker.apply();
-    if (event.key === "Escape") SafeDatePicker.close();
-  });
-  modal.addEventListener("click", (event) => {
-    if (event.target === modal) SafeDatePicker.close();
-  });
+  // Mantido como no-op para compatibilidade com versões anteriores.
 }
 
 function attachSafeDatePrompt(input, onChange, label = "data") {
-  if (!input) return;
-  setupSafeDatePickerControls();
+  if (!input || input.dataset.nativeDateReady === "1") return;
+  input.dataset.nativeDateReady = "1";
   input.setAttribute("readonly", "readonly");
   input.setAttribute("inputmode", "none");
   input.setAttribute("autocomplete", "off");
-  input.addEventListener("click", (event) => {
+  input.classList.add("native-date-display");
+
+  const proxy = document.createElement("input");
+  proxy.type = "date";
+  proxy.className = "native-date-proxy";
+  proxy.tabIndex = -1;
+  proxy.setAttribute("aria-hidden", "true");
+  proxy.value = getDateInputValue(input, todayISO());
+  input._avelitrixDateProxy = proxy;
+  input.insertAdjacentElement("afterend", proxy);
+
+  const commit = () => {
+    const next = proxy.value;
+    if (!isValidISODate(next)) return;
+    setDateInputValue(input, next);
+    if (typeof onChange === "function") onChange(next);
+  };
+  proxy.addEventListener("change", commit);
+  proxy.addEventListener("input", commit);
+
+  const openNativePicker = (event) => {
     event.preventDefault();
-    input.blur();
-    SafeDatePicker.open(input, onChange, label);
+    proxy.value = getDateInputValue(input, todayISO());
+    try {
+      if (typeof proxy.showPicker === "function") proxy.showPicker();
+      else proxy.click();
+    } catch (error) {
+      proxy.focus();
+      proxy.click();
+    }
+  };
+
+  input.addEventListener("click", openNativePicker);
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") openNativePicker(event);
   });
 }
 
@@ -460,11 +450,12 @@ function kindLabel(kind) {
 
 function updateContextLabel() {
   const label = $("#currentContextLabel");
+  if (!label) return;
   if (!state.selectedKind) {
-    label.textContent = `Diário do dia • ${state.selectedDate || ""}`;
+    label.textContent = "";
     return;
   }
-  label.textContent = `Registro de ${kindLabel(state.selectedKind).toLowerCase()} • ${state.selectedDate}`;
+  label.textContent = `Registro de ${kindLabel(state.selectedKind).toLowerCase()} • ${formatDateBR(state.selectedDate)}`;
 }
 
 function showScreen(name, options = {}) {
@@ -1960,6 +1951,13 @@ function setupMetricsControls() {
 }
 
 function setupNavigation() {
+  $("#internalHomeBtn")?.addEventListener("click", () => {
+    window.location.href = "/Avelitrix/";
+  });
+  $("#internalReloadBtn")?.addEventListener("click", () => {
+    window.location.reload();
+  });
+
   setDateInputValue($("#entryDate"), todayISO());
   state.selectedDate = getDateInputValue($("#entryDate"));
   renderRecords();
@@ -2263,7 +2261,7 @@ bootAvelitrix();
 if(window.__avelitrixEarlyDebugLog) window.__avelitrixEarlyDebugLog("ok","bootAvelitrix retornou");
 
 if ("caches" in window) {
-  caches.keys().then((keys) => keys.filter((key) => /^avelitrix-diario-v/.test(key) && key !== "avelitrix-diario-v6-5-emergency").forEach((key) => caches.delete(key))).catch(() => null);
+  caches.keys().then((keys) => keys.filter((key) => /^avelitrix-diario-v/.test(key) && key !== "avelitrix-diario-v6-6-safe-layout-mobile").forEach((key) => caches.delete(key))).catch(() => null);
 }
 
 if ("serviceWorker" in navigator) {
@@ -2273,6 +2271,6 @@ if ("serviceWorker" in navigator) {
       AvelitrixDebug.warn("debug ativo: não vou registrar service worker neste carregamento");
       return;
     }
-    navigator.serviceWorker.register("./service-worker.js?v=6.5-emergency").catch(() => null);
+    navigator.serviceWorker.register("./service-worker.js?v=6-6-safe-layout-mobile").catch(() => null);
   });
 }

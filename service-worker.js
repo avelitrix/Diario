@@ -1,4 +1,4 @@
-const CACHE_NAME = "avelitrix-diario-v6-6-safe";
+const CACHE_NAME = "avelitrix-diario-v6-6-safe-layout-mobile";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -27,26 +27,20 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  // Não intercepta navegação HTML.
-  // Isso evita tela branca quando o app abre pelo link ou pelo index.
+  // Não intercepta navegação HTML nem rotas com hash.
   if (request.mode === "navigate") return;
 
-  // Não intercepta arquivos versionados/debugados.
-  // Ex.: ?v=6.5-emergency, ?debug=1, ?nosw=1
+  // Não intercepta arquivos com query/versionamento/debug.
   if (url.search) return;
 
   event.respondWith(
     fetch(request).catch(async () => {
       const cached = await caches.match(request);
-
       if (cached) return cached;
-
       return new Response("", {
         status: 504,
         statusText: "Avelitrix offline fallback unavailable",
-        headers: {
-          "Content-Type": "text/plain; charset=utf-8"
-        }
+        headers: { "Content-Type": "text/plain; charset=utf-8" }
       });
     })
   );

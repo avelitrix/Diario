@@ -1,3 +1,22 @@
+# Avelitrix — Diário de Bordo v6.6 safe layout mobile
+
+Ajustes desta versão:
+
+- service worker seguro, sem rejeição de `FetchEvent`;
+- limpeza de caches antigos `avelitrix-diario-v*`;
+- não intercepta navegação HTML nem URLs com `?v=...`;
+- barra interna própria com `Início` e `Recarregar`;
+- cabeçalho do Diário mais enxuto;
+- card de novo registro simplificado;
+- seleção de data por date-picker nativo, com exibição em DD/MM/AAAA;
+- legenda da Rota do Ponto alterada para `Caminho do Ponto`.
+
+Mantém a chave de dados:
+
+```text
+avelitrix_registros_v4
+```
+
 # Avelitrix — Diário de Bordo v3
 
 Protótipo em HTML, CSS e JS puro para registro rápido de treino ou jogo por atleta juvenil.

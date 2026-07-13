@@ -6,7 +6,7 @@
   <title>Avelitrix | Diário de Bordo</title>
   <meta name="description" content="Avelitrix — Diário de Bordo para registros rápidos de treino e jogo." />
   <meta name="theme-color" content="#0f3d35" />
-  <link rel="manifest" href="manifest.webmanifest?v=6.5-emergency" />
+  <link rel="manifest" href="manifest.webmanifest?v=6-6-safe-layout-mobile" />
   <link rel="icon" href="assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
   <script>
@@ -49,34 +49,35 @@
     #avelitrixEarlyDebug{position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;border:1px solid rgba(164,255,210,.55);background:rgba(2,12,18,.96);color:#eaffff;border-radius:14px;font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;box-shadow:0 12px 35px rgba(0,0,0,.45);max-height:42vh;overflow:auto;padding:10px;display:none;white-space:pre-wrap;word-break:break-word;}
     html.avelitrix-debug #avelitrixEarlyDebug{display:block;}
   </style>
-  <link rel="preload" href="css/style.css?v=6.5-emergency" as="style" onload="this.onload=null;this.rel='stylesheet'" />
-  <noscript><link rel="stylesheet" href="css/style.css?v=6.5-emergency" /></noscript>
+  <link rel="preload" href="css/style.css?v=6-6-safe-layout-mobile" as="style" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="css/style.css?v=6-6-safe-layout-mobile" /></noscript>
 </head>
 <body>
   <div id="avelitrixEarlyDebug">[debug] aguardando HTML...</div>
   <script>if(window.__avelitrixEarlyDebugLog) window.__avelitrixEarlyDebugLog("ok","body iniciou");</script>
   <div class="app-shell">
+    <nav class="internal-appbar" aria-label="Navegação do Diário">
+      <button class="internal-nav-btn" id="internalHomeBtn" type="button">← Início</button>
+      <strong>Diário de Bordo</strong>
+      <button class="internal-nav-btn" id="internalReloadBtn" type="button">Recarregar</button>
+    </nav>
+
     <header class="topbar">
       <div class="brand-block">
         <p class="eyebrow">Diário de Bordo</p>
         <h1>Avelitrix</h1>
-        <p id="currentContextLabel" class="context-label">Escolha primeiro se o registro é de treino ou jogo.</p>
+        <p id="currentContextLabel" class="context-label"></p>
       </div>
       <div class="date-card">
         <label for="entryDate">Dia</label>
-        <input type="text" id="entryDate" inputmode="none" readonly autocomplete="off" />
+        <input type="text" id="entryDate" inputmode="none" readonly autocomplete="off" aria-label="Dia" />
       </div>
     </header>
 
     <main>
 
       <section id="homeScreen" class="screen active">
-        <div class="hero-card diary-hero">
-          <div>
-            <p class="eyebrow">Diário do dia</p>
-            <h2>Registros do dia</h2>
-            <p class="muted">Veja os registros já feitos nesta data ou crie um novo lançamento.</p>
-          </div>
+        <div class="hero-card diary-hero diary-hero-compact">
           <button class="primary-ghost-btn" id="newRecordBtn" type="button">+ Novo registro</button>
         </div>
 
@@ -128,10 +129,10 @@
 
           <div class="period-controls">
             <label>Início do período
-              <input type="text" id="metricsStartDate" inputmode="none" readonly autocomplete="off" />
+              <input type="text" id="metricsStartDate" inputmode="none" readonly autocomplete="off" aria-label="Início do período" />
             </label>
             <label>Fim do período
-              <input type="text" id="metricsEndDate" inputmode="none" readonly autocomplete="off" />
+              <input type="text" id="metricsEndDate" inputmode="none" readonly autocomplete="off" aria-label="Fim do período" />
             </label>
           </div>
 
@@ -234,7 +235,7 @@
           <button class="module-card module-rota" data-module="rota" type="button">
             <span class="module-icon">⌁</span>
             <span class="module-title">Rota do Ponto</span>
-            <span class="module-subtitle">JAR • CAF • caminho do ponto</span>
+            <span class="module-subtitle">Caminho do Ponto</span>
           </button>
 
           <button class="module-card module-radar" data-module="radar" type="button">
@@ -789,28 +790,6 @@
 
   </div>
 
-  <div id="safeDateModal" class="safe-date-modal" aria-hidden="true">
-    <div class="safe-date-card" role="dialog" aria-modal="true" aria-labelledby="safeDateTitle">
-      <div class="safe-date-head">
-        <div>
-          <p class="eyebrow">Selecionar data</p>
-          <h3 id="safeDateTitle">Alterar dia</h3>
-        </div>
-        <button type="button" class="safe-date-close" id="safeDateClose" aria-label="Fechar">×</button>
-      </div>
-      <p class="muted safe-date-help">Use os botões abaixo ou digite no formato AAAA-MM-DD.</p>
-      <input id="safeDateValue" class="safe-date-input" type="text" inputmode="numeric" autocomplete="off" placeholder="2026-07-10" />
-      <div class="safe-date-actions">
-        <button type="button" class="ghost-btn small" id="safeDatePrev">− 1 dia</button>
-        <button type="button" class="ghost-btn small" id="safeDateToday">Hoje</button>
-        <button type="button" class="ghost-btn small" id="safeDateNext">+ 1 dia</button>
-      </div>
-      <div class="safe-date-footer">
-        <button type="button" class="ghost-btn small" id="safeDateCancel">Cancelar</button>
-        <button type="button" class="primary-ghost-btn" id="safeDateApply">Aplicar</button>
-      </div>
-    </div>
-  </div>
 
   <template id="protocolTemplate">
     <article class="protocol-card" data-protocol-id="" data-value="0">
@@ -834,6 +813,6 @@
     </article>
   </template>
 
-  <script src="js/app.js?v=6.5-emergency" defer></script>
+  <script src="js/app.js?v=6-6-safe-layout-mobile" defer></script>
 </body>
 </html>
