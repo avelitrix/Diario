@@ -1,4 +1,4 @@
-const CACHE_NAME = "avelitrix-diario-v6-6-safe-layout-mobile";
+const CACHE_NAME = "avelitrix-diario-v6-8-html-avatar";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

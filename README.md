@@ -1,6 +1,14 @@
-# Avelitrix — Diário de Bordo v6.6 safe layout mobile
+# Avelitrix — Diário de Bordo v3.9 HTML + avatares
 
 Ajustes desta versão:
+
+- exportação HTML do relatório do período, ao lado da exportação PDF;
+- service worker seguro mantido e versionado para a nova publicação;
+- novos avatares visuais para Frio, Passivo e Tenso;
+- legenda do módulo ajustada para `Caminho do Ponto`;
+- mantidas as auditorias da Curva U e a divisão dos protocolos mentais em duas partes;
+
+Ajustes herdados da versão anterior:
 
 - service worker seguro, sem rejeição de `FetchEvent`;
 - limpeza de caches antigos `avelitrix-diario-v*`;

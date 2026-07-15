@@ -6,7 +6,7 @@
   <title>Avelitrix | Diário de Bordo</title>
   <meta name="description" content="Avelitrix — Diário de Bordo para registros rápidos de treino e jogo." />
   <meta name="theme-color" content="#0f3d35" />
-  <link rel="manifest" href="manifest.webmanifest?v=6-6-safe-layout-mobile" />
+  <link rel="manifest" href="manifest.webmanifest?v=6-8-html-avatar" />
   <link rel="icon" href="assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png" />
   <script>
@@ -49,8 +49,8 @@
     #avelitrixEarlyDebug{position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;border:1px solid rgba(164,255,210,.55);background:rgba(2,12,18,.96);color:#eaffff;border-radius:14px;font:12px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;box-shadow:0 12px 35px rgba(0,0,0,.45);max-height:42vh;overflow:auto;padding:10px;display:none;white-space:pre-wrap;word-break:break-word;}
     html.avelitrix-debug #avelitrixEarlyDebug{display:block;}
   </style>
-  <link rel="preload" href="css/style.css?v=6-6-safe-layout-mobile" as="style" onload="this.onload=null;this.rel='stylesheet'" />
-  <noscript><link rel="stylesheet" href="css/style.css?v=6-6-safe-layout-mobile" /></noscript>
+  <link rel="preload" href="css/style.css?v=6-8-html-avatar" as="style" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link rel="stylesheet" href="css/style.css?v=6-8-html-avatar" /></noscript>
 </head>
 <body>
   <div id="avelitrixEarlyDebug">[debug] aguardando HTML...</div>
@@ -164,8 +164,8 @@
 
             <div class="report-grid four-cols">
               <section class="report-card">
-                <p class="eyebrow">Rota do Ponto</p>
-                <h3>Leitura da rota <button class="info-btn" type="button" data-info="card-rota" aria-label="Informação sobre Rota do Ponto">i</button></h3>
+                <p class="eyebrow">Caminho do Ponto</p>
+                <h3>Leitura do caminho <button class="info-btn" type="button" data-info="card-rota" aria-label="Informação sobre Rota do Ponto">i</button></h3>
                 <div id="rotaMetricsList" class="metric-list"></div>
               </section>
               <section class="report-card">
@@ -196,6 +196,7 @@
             <button class="ghost-btn" id="exportPeriodJsonBtn" type="button">Exportar JSON do período</button>
             <button class="ghost-btn" id="exportFullBackupBtn" type="button">Backup completo</button>
             <button class="ghost-btn" id="exportPeriodPdfBtn" type="button">Exportar PDF</button>
+            <button class="ghost-btn" id="exportPeriodHtmlBtn" type="button">Exportar HTML</button>
           </div>
         </section>
       </section>
@@ -234,7 +235,7 @@
         <div class="module-grid" aria-label="Módulos disponíveis">
           <button class="module-card module-rota" data-module="rota" type="button">
             <span class="module-icon">⌁</span>
-            <span class="module-title">Rota do Ponto</span>
+            <span class="module-title">Caminho do Ponto</span>
             <span class="module-subtitle">Caminho do Ponto</span>
           </button>
 
@@ -813,6 +814,6 @@
     </article>
   </template>
 
-  <script src="js/app.js?v=6-6-safe-layout-mobile" defer></script>
+  <script src="js/app.js?v=6-7-curva-auditavel" defer></script>
 </body>
 </html>

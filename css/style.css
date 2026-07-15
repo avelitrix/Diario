@@ -667,3 +667,13 @@ input[readonly][inputmode="none"]{cursor:pointer;}
   .internal-appbar strong{font-size:.98rem;}
   .internal-nav-btn{font-size:.92rem;padding:8px 11px;}
 }
+
+/* v6.7 - conteúdo auditável da Curva U no modal de informação */
+.info-modal-card{max-height:86vh;overflow:auto;}
+#infoModalText h4{margin:16px 0 8px;color:#eaffff;font-size:1rem;}
+.info-formula{white-space:pre-wrap;border:1px solid rgba(52,237,255,.22);border-radius:14px;background:rgba(3,12,18,.78);padding:10px;color:#eaffff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86rem;line-height:1.45;}
+.info-table{width:100%;border-collapse:separate;border-spacing:0;margin:8px 0 14px;border:1px solid rgba(52,237,255,.18);border-radius:14px;overflow:hidden;font-size:.82rem;}
+.info-table th,.info-table td{padding:8px;border-bottom:1px solid rgba(52,237,255,.12);vertical-align:top;text-align:left;}
+.info-table th{background:rgba(52,237,255,.10);color:#eaffff;font-weight:900;}
+.info-table tr:last-child td{border-bottom:0;}
+.info-table td{color:#cfe9ef;}

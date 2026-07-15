@@ -111,7 +111,7 @@ const navigation = {
 };
 
 const modules = {
-  rota: { label: "Rota do Ponto" },
+  rota: { label: "Caminho do Ponto" },
   radar: { label: "Radar do Ponto" },
   protocolos: { label: "Vantagem Emocional", subtitle: "7 Protocolos do Cometa Azul" },
   bemHoje: { label: "O que fiz bem hoje" },
@@ -659,7 +659,7 @@ function renderRotaRecordCard(record) {
         <div class="record-leading-icon icon-jar">${recordSvgIcon("rota")}</div>
         <div class="record-card-body">
           <div class="record-card-top">
-            <div><span class="eyebrow">JAR</span><strong>${record.moduloLabel} • ${kindLabel(record.tipo)}</strong></div>
+            <div><span class="eyebrow">JAR</span><strong>${modules.rota.label} • ${kindLabel(record.tipo)}</strong></div>
             <small>${formatTime(record.criadoEm)}</small>
           </div>
           <p class="record-title">${record.titulo || "Registro sem título"}</p>
@@ -1207,12 +1207,12 @@ function openRecord(recordId) {
 
 const orbitalAvatarStates = {
   sem_dados: { label: "Sem dados", img: "assets/avatares/sem_dados.webp", range: "—", zone: "sem leitura", phrase: "Faça um registro para posicionar sua bolinha emocional." },
-  neutro: { label: "Neutro", img: "assets/avatares/neutro.webp", range: "x ≤ 4,0", zone: "frio / transição baixa", phrase: "Pouco calor competitivo ou nenhum sinal dominante nas últimas 24 horas." },
-  calmo: { label: "Calmo", img: "assets/avatares/calmo.webp", range: "4,1 ≤ x ≤ 5,4", zone: "aquecendo", phrase: "Você esteve regulado, entrando no jogo com baixo risco emocional." },
-  focado: { label: "Focado", img: "assets/avatares/focado.webp", range: "5,5 ≤ x ≤ 6,5", zone: "zona ideal", phrase: "Você esteve quente no ponto certo: intenso, presente e lúcido." },
-  confiante: { label: "Confiante", img: "assets/avatares/confiante.webp", range: "6,6 ≤ x ≤ 7,0", zone: "zona ideal alta", phrase: "Você esteve com energia competitiva útil, agressiva e ainda controlada." },
-  instavel: { label: "Instável", img: "assets/avatares/instavel.webp", range: "7,1 ≤ x ≤ 8,4", zone: "alerta quente", phrase: "A intensidade começou a passar do ponto. É hora de acionar protocolo cedo." },
-  descontrole: { label: "Descontrole", img: "assets/avatares/descontrole.webp", range: "x ≥ 8,5", zone: "quente demais", phrase: "O calor emocional virou custo: pressa, reclamação ou perda da próxima bola." },
+  frio: { label: "Frio", img: "assets/avatares/frio.webp", range: "x ≤ 4,0", zone: "ativação baixa", phrase: "Ainda falta acender o corpo, a presença e a intenção competitiva." },
+  passivo: { label: "Passivo", img: "assets/avatares/passivo.webp", range: "4,1 ≤ x ≤ 5,4", zone: "calmo demais", phrase: "Você esteve regulado, mas ainda pode assumir mais o comando do ponto." },
+  focado: { label: "Focado", img: "assets/avatares/focado.webp", range: "5,5 ≤ x ≤ 6,5", zone: "zona ideal", phrase: "Boa zona: presença, leitura, intenção e controle trabalhando juntos." },
+  confiante: { label: "Confiante", img: "assets/avatares/confiante.webp", range: "6,6 ≤ x ≤ 7,2", zone: "zona ideal alta", phrase: "Você esteve forte, competitivo e com energia útil. Mantenha critério." },
+  tenso: { label: "Tenso", img: "assets/avatares/tenso.webp", range: "7,3 ≤ x ≤ 8,4", zone: "alerta quente", phrase: "A intensidade passou um pouco do ponto. Acione protocolo cedo e jogue com margem." },
+  descontrole: { label: "Descontrole", img: "assets/avatares/descontrole.webp", range: "x ≥ 8,5", zone: "quente demais", phrase: "A emoção começou a comandar a decisão. Simplifique, respire e recomece." },
 };
 
 function recordDateTime(record) {
@@ -1241,100 +1241,240 @@ function asArray(value) {
   return [value];
 }
 
+function collectStringsDeep(value, out = []) {
+  if (value === undefined || value === null) return out;
+  if (Array.isArray(value)) {
+    value.forEach((item) => collectStringsDeep(item, out));
+    return out;
+  }
+  if (typeof value === "object") {
+    Object.values(value).forEach((item) => collectStringsDeep(item, out));
+    return out;
+  }
+  out.push(String(value).toLowerCase());
+  return out;
+}
+
 function recordValues(record) {
-  const respostas = record?.respostas || {};
-  return Object.values(respostas).flatMap(asArray).map((value) => String(value).toLowerCase());
+  const values = [];
+  collectStringsDeep(record?.respostas || {}, values);
+  collectStringsDeep(record?.emocionalFases || {}, values);
+  collectStringsDeep(record?.protocolos || [], values);
+  if (record?.recuperacaoMental) values.push(String(record.recuperacaoMental).toLowerCase());
+  if (record?.custoControleMentalGames !== undefined && record?.custoControleMentalGames !== null) {
+    values.push(`custo_${record.custoControleMentalGames}`.toLowerCase());
+  }
+  return values;
 }
 
 function hasAny(values, keys) {
   return keys.some((key) => values.includes(key) || values.some((value) => value.includes(key)));
 }
 
-function protocolAverage(records, protocolId) {
+function protocoloMatches(item, protocolId) {
+  const id = String(item?.protocoloId || "").toLowerCase();
+  const nome = String(item?.protocoloNome || "").toLowerCase();
+  return id === protocolId || id.includes(protocolId) || nome.includes(protocolId);
+}
+
+function protocolAverage(records, protocolId, phase = null) {
   const values = records
     .flatMap((record) => record.protocolos || [])
-    .filter((item) => String(item.protocoloId || "").toLowerCase() === protocolId || String(item.protocoloNome || "").toLowerCase().includes(protocolId))
+    .filter((item) => protocoloMatches(item, protocolId))
+    .filter((item) => !phase || String(item.fase || "primeira").toLowerCase() === phase)
     .map((item) => Number(item.percentual))
     .filter((value) => Number.isFinite(value));
   if (!values.length) return null;
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-function addProtocolRecoveryPenalty(avg) {
+function protocolPhaseStats(records, protocolId) {
+  const primeira = protocolAverage(records, protocolId, "primeira");
+  const segunda = protocolAverage(records, protocolId, "segunda");
+  const geral = protocolAverage(records, protocolId, null);
+  const atual = segunda !== null ? segunda : geral;
+  return { primeira, segunda, geral, atual };
+}
+
+function addProtocolRecoveryPenalty(stats) {
+  const avg = stats?.atual;
   if (avg === null || avg === undefined) return 0;
-  if (avg < 40) return 1;
-  if (avg <= 60) return 0.5;
-  return 0;
+  let penalty = 0;
+  if (avg < 40) penalty = 0.75;
+  else if (avg <= 60) penalty = 0.35;
+
+  if (stats.primeira !== null && stats.segunda !== null) {
+    const delta = stats.segunda - stats.primeira;
+    if (delta >= 20) penalty = Math.max(0, penalty - 0.25);
+    if (delta <= -20) penalty += 0.25;
+  }
+  return penalty;
+}
+
+function costToNumber(value) {
+  if (value === undefined || value === null || value === "") return null;
+  const raw = String(value).toLowerCase().trim();
+  if (!raw) return null;
+  if (raw.includes("não") || raw.includes("nao")) return 4;
+  const n = Number(raw.replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+
+function pushDetail(details, key, amount, text) {
+  if (!details[key]) return;
+  details[key].valor += amount;
+  const sign = amount >= 0 ? "+" : "-";
+  details[key].fatores.push(`${sign}${Math.abs(amount).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} ${text}`);
+}
+
+function capComponent(details, key, max) {
+  if (details[key].valor > max) {
+    details[key].fatores.push(`limitado a ${max.toLocaleString("pt-BR")} para evitar duplicidade de sinais parecidos`);
+    details[key].valor = max;
+  }
+}
+
+function detailSummary(details) {
+  return Object.fromEntries(
+    Object.entries(details).map(([key, item]) => [key, Number(item.valor.toFixed(2))])
+  );
+}
+
+function detailsToFactorList(details) {
+  return Object.entries(details).flatMap(([key, item]) =>
+    item.fatores.map((fator) => `${key}: ${fator}`)
+  );
 }
 
 function calculateCurveUAvatar(records = recordsLast24h()) {
   if (!records.length) {
-    return { stateId: "sem_dados", x: null, fx: null, components: { A: 0, E: 0, P: 0, R: 0, C: 0, M: 0 }, factors: ["Sem registros nas últimas 24h."] };
+    const details = {
+      A: { valor: 0, fatores: [] },
+      E: { valor: 0, fatores: [] },
+      P: { valor: 0, fatores: [] },
+      R: { valor: 0, fatores: [] },
+      C: { valor: 0, fatores: [] },
+      M: { valor: 0, fatores: [] },
+    };
+    return { stateId: "sem_dados", x: null, fx: null, components: detailSummary(details), details, factors: ["Sem registros nas últimas 24h."] };
   }
 
-  let A = 0, E = 0, P = 0, R = 0, C = 0, M = 0;
-  const factors = [];
+  const details = {
+    A: { valor: 0, fatores: [] }, // ativação ofensiva / dificuldade da bola
+    E: { valor: 0, fatores: [] }, // erros sob calor
+    P: { valor: 0, fatores: [] }, // pressão contextual/emocional
+    R: { valor: 0, fatores: [] }, // recuperação mental
+    C: { valor: 0, fatores: [] }, // controle da próxima bola
+    M: { valor: 0, fatores: [] }, // moderadores positivos
+  };
   const allValues = records.flatMap(recordValues);
+  const globalFlags = new Set();
 
   records.forEach((record) => {
     const values = recordValues(record);
     const respostas = record.respostas || {};
+    const label = record.moduloLabel || record.modulo || "registro";
 
-    if (hasAny(values, ["acelerar"])) { A += 0.5; factors.push("+0,5 acelerar"); }
-    if (hasAny(values, ["finalizar"])) { A += 1; factors.push("+1,0 finalizar"); }
-    if (hasAny(values, ["atrasado", "longe_bola", "pressionado"])) { A += 1; factors.push("+1,0 atrasado/longe/pressionado"); }
+    if (hasAny(values, ["acelerar"])) pushDetail(details, "A", 0.5, `${label}: intenção acelerar`);
+    if (hasAny(values, ["finalizar"])) pushDetail(details, "A", 1.0, `${label}: intenção finalizar`);
+    if (hasAny(values, ["atrasado", "longe_bola", "pressionado"])) pushDetail(details, "A", 0.5, `${label}: bola/situação difícil (atrasado, longe ou pressionado)`);
 
     if (record.modulo === "radar") {
-      if (hasAny(asArray(respostas.golpe).map(String), ["fh", "forehand"])) { E += 0.5; factors.push("+0,5 erro em golpe de comando"); }
-      if (hasAny(asArray(respostas.resultado_erro).map(String), ["rede", "fora_lateral"])) { E += 0.5; factors.push("+0,5 rede/lateral"); }
+      if (hasAny(asArray(respostas.golpe).map(String), ["fh", "forehand"])) pushDetail(details, "E", 0.5, "Radar: erro em golpe de comando");
+      if (hasAny(asArray(respostas.resultado_erro).map(String), ["rede", "fora_lateral"])) pushDetail(details, "E", 0.5, "Radar: erro na rede ou lateral");
     }
 
-    if (hasAny(values, ["nao_pensei"])) { C += 1; factors.push("+1,0 não pensou na próxima bola"); }
-    if (hasAny(asArray(respostas.decisao_seguinte).map(String), ["nao"])) { C += 0.5; factors.push("+0,5 decisão seguinte: não"); }
-    if (hasAny(asArray(respostas.decisao_seguinte).map(String), ["quase"])) { C += 0.3; factors.push("+0,3 decisão seguinte: quase"); }
+    if (hasAny(values, ["nao_pensei"])) pushDetail(details, "C", 1.0, `${label}: não pensou na próxima bola`);
+    if (hasAny(asArray(respostas.decisao_seguinte).map(String), ["nao"])) pushDetail(details, "C", 0.5, "Caminho do Ponto: decisão seguinte = não");
+    if (hasAny(asArray(respostas.decisao_seguinte).map(String), ["quase"])) pushDetail(details, "C", 0.3, "Caminho do Ponto: decisão seguinte = quase");
 
-    if (hasAny(values, ["construir"]) && hasAny(values, ["atrasado", "longe_bola", "pressionado", "funda", "alta"])) { M += 0.5; factors.push("-0,5 construir em situação difícil"); }
-    if (hasAny(asArray(respostas.jogada).map(String), ["cruzada", "profunda", "centro", "corpo"])) { M += 0.5; factors.push("-0,5 jogada com margem/intenção clara"); }
-    if (hasAny(asArray(respostas.proxima_bola).map(String), ["sim"])) { M += 0.5; factors.push("-0,5 próxima bola marcada como sim"); }
+    if (hasAny(values, ["construir"]) && hasAny(values, ["atrasado", "longe_bola", "pressionado", "funda", "alta"])) pushDetail(details, "M", 0.5, `${label}: construiu em situação difícil`);
+    if (hasAny(asArray(respostas.jogada).map(String), ["cruzada", "profunda", "centro", "corpo"])) pushDetail(details, "M", 0.5, "Caminho do Ponto: jogada com margem/intenção clara");
+    if (hasAny(asArray(respostas.proxima_bola).map(String), ["sim"])) pushDetail(details, "M", 0.5, "Caminho do Ponto: próxima bola marcada como sim");
+
+    if (record.modulo === "bemHoje") {
+      const bem = record.respostas || {};
+      const positivos = [...asArray(bem.ponto_forte), ...asArray(bem.qualidade)].map((v) => String(v).toLowerCase());
+      if (hasAny(positivos, ["voltei_depois_erro", "resiliencia", "foco", "disciplina", "confianca", "coragem", "intensidade"])) {
+        pushDetail(details, "M", 0.5, "O que fiz bem hoje: qualidade positiva de competição/recuperação");
+      }
+      const forca = Number(record.forcaRepeticao);
+      if (Number.isFinite(forca) && forca >= 4) pushDetail(details, "M", 0.25, "O que fiz bem hoje: força de repetição alta");
+    }
+
+    if (record.modulo === "protocolos") {
+      const custo = costToNumber(record.custoControleMentalGames);
+      if (custo === 0 || custo === 1) pushDetail(details, "M", 0.5, "Vantagem Emocional: custo de controle baixo");
+      else if (custo === 2) pushDetail(details, "M", 0.25, "Vantagem Emocional: custo de controle moderado");
+      else if (custo !== null && custo >= 3) pushDetail(details, "R", 0.5, "Vantagem Emocional: custo alto até recuperar o controle");
+    }
   });
 
-  if (records.filter((record) => record.modulo === "radar").length >= 3) { E += 0.3; factors.push("+0,3 muitos erros próprios registrados"); }
+  if (records.filter((record) => record.modulo === "radar").length >= 3) pushDetail(details, "E", 0.3, "Radar: muitos erros próprios registrados no período");
 
-  ["ponto_importante", "reclamacao", "depois_erro_facil", "adversario_passador", "pressa", "emocional"].forEach((key) => {
-    if (hasAny(allValues, [key])) { P += 0.5; factors.push(`+0,5 ${key.replaceAll("_", " ")}`); }
+  [
+    ["ponto_importante", 0.25, "ponto importante"],
+    ["adversario_passador", 0.25, "adversário incômodo/superior"],
+    ["depois_erro_facil", 0.5, "depois de erro fácil"],
+    ["reclamacao", 0.5, "reclamação"],
+    ["pressa", 0.5, "pressa"],
+    ["emocional", 0.5, "emocional"],
+  ].forEach(([key, weight, label]) => {
+    if (hasAny(allValues, [key]) && !globalFlags.has(key)) {
+      globalFlags.add(key);
+      pushDetail(details, "P", weight, label);
+    }
   });
 
-  const recomeca = protocolAverage(records, "recomeca");
-  const decona = protocolAverage(records, "decona");
-  R += addProtocolRecoveryPenalty(recomeca);
-  R += addProtocolRecoveryPenalty(decona);
-  if (recomeca !== null && recomeca < 40) factors.push("+1,0 RECOMEÇA abaixo de 40%");
-  else if (recomeca !== null && recomeca <= 60) factors.push("+0,5 RECOMEÇA entre 40% e 60%");
-  if (decona !== null && decona < 40) factors.push("+1,0 DECONA abaixo de 40%");
-  else if (decona !== null && decona <= 60) factors.push("+0,5 DECONA entre 40% e 60%");
+  ["recomeca", "decona"].forEach((id) => {
+    const stats = protocolPhaseStats(records, id);
+    const penalty = addProtocolRecoveryPenalty(stats);
+    if (penalty > 0) {
+      const atual = stats.atual !== null ? `${Math.round(stats.atual)}%` : "sem valor";
+      pushDetail(details, "R", penalty, `${id.toUpperCase()}: recuperação parcial/baixa (${atual})`);
+    }
+    if (stats.primeira !== null && stats.segunda !== null) {
+      const delta = stats.segunda - stats.primeira;
+      if (delta >= 20) pushDetail(details, "M", 0.25, `${id.toUpperCase()}: melhorou da 1ª para a 2ª metade`);
+      if (delta <= -20) pushDetail(details, "R", 0.25, `${id.toUpperCase()}: caiu da 1ª para a 2ª metade`);
+    }
+  });
 
   ["sustenta", "4-6-ponto", "confia"].forEach((id) => {
-    const avg = protocolAverage(records, id);
-    if (avg !== null && avg > 70) { M += 0.5; factors.push(`-0,5 ${id.toUpperCase()} acima de 70%`); }
+    const stats = protocolPhaseStats(records, id);
+    const avg = stats.segunda !== null ? stats.segunda : stats.geral;
+    if (avg !== null && avg > 70) pushDetail(details, "M", 0.5, `${id.toUpperCase()}: acima de 70%${stats.segunda !== null ? " na 2ª metade" : ""}`);
+    if (stats.primeira !== null && stats.segunda !== null && stats.segunda - stats.primeira >= 20) {
+      pushDetail(details, "M", 0.25, `${id.toUpperCase()}: evolução positiva entre metades`);
+    }
   });
 
-  const xRaw = 5 + A + E + P + R + C - M;
+  capComponent(details, "A", 2.0);
+  capComponent(details, "E", 1.5);
+  capComponent(details, "P", 2.0);
+  capComponent(details, "R", 2.0);
+  capComponent(details, "C", 1.5);
+  capComponent(details, "M", 3.0);
+
+  const components = detailSummary(details);
+  const xRaw = 5 + components.A + components.E + components.P + components.R + components.C - components.M;
   const x = Math.max(0, Math.min(10, xRaw));
   const fx = -0.19 * Math.pow(x - 6.1, 2) + 9.2;
-  let stateId = "neutro";
-  if (x <= 4.0) stateId = "neutro";
-  else if (x <= 5.4) stateId = "calmo";
+  let stateId = "frio";
+  if (x <= 4.0) stateId = "frio";
+  else if (x <= 5.4) stateId = "passivo";
   else if (x <= 6.5) stateId = "focado";
-  else if (x <= 7.0) stateId = "confiante";
-  else if (x <= 8.4) stateId = "instavel";
+  else if (x <= 7.2) stateId = "confiante";
+  else if (x <= 8.4) stateId = "tenso";
   else stateId = "descontrole";
 
   return {
     stateId,
     x,
     fx,
-    components: { A: Number(A.toFixed(1)), E: Number(E.toFixed(1)), P: Number(P.toFixed(1)), R: Number(R.toFixed(1)), C: Number(C.toFixed(1)), M: Number(M.toFixed(1)) },
-    factors: factors.slice(0, 6),
+    components,
+    details,
+    factors: detailsToFactorList(details),
   };
 }
 
@@ -1351,8 +1491,11 @@ function renderOrbitalAvatar() {
   $("#orbitalAvatarFx").textContent = result.fx === null ? "—" : result.fx.toFixed(2);
   $("#orbitalAvatarZone").textContent = avatar.zone;
   const comp = result.components;
-  const compText = result.x === null ? "" : `A ${comp.A} • E ${comp.E} • P ${comp.P} • R ${comp.R} • C ${comp.C} • M ${comp.M}`;
-  const factorsText = result.factors?.length ? `Fatores: ${result.factors.join("; ")}.` : "";
+  const fmt = (value) => Number(value || 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+  const compText = result.x === null ? "" : `A ${fmt(comp.A)} • E ${fmt(comp.E)} • P ${fmt(comp.P)} • R ${fmt(comp.R)} • C ${fmt(comp.C)} • M ${fmt(comp.M)}`;
+  const shownFactors = result.factors?.slice(0, 10) || [];
+  const extra = result.factors?.length > shownFactors.length ? ` (+${result.factors.length - shownFactors.length} no i)` : "";
+  const factorsText = shownFactors.length ? `Fatores: ${shownFactors.join("; ")}${extra}.` : "";
   $("#orbitalAvatarFactors").textContent = [compText, factorsText].filter(Boolean).join(" ");
 }
 
@@ -1556,7 +1699,7 @@ const metricInfo = {
     text: "Mede consistência de registros no período. Quanto mais dias ativos dentro da janela avaliada, maior a pontuação."
   },
   "card-rota": {
-    title: "Rota do Ponto",
+    title: "Caminho do Ponto",
     text: "Este card mostra como o atleta lê e constrói o ponto: bola recebida, intenção, jogada, resposta do adversário, decisão seguinte e próxima bola desejada."
   },
   "card-radar": {
@@ -1576,19 +1719,51 @@ const metricInfo = {
     text: "Mostra quantos registros foram feitos em cada módulo no período escolhido. Ajuda a ver se o diário está equilibrado."
   },
   "avatar-curva-u": {
-    title: "Lei de Yerkes-Dodson",
-    text: "O avatar é uma leitura da Curva U invertida: x = 5 + A + E + P + R + C - M. A bolinha ideal fica perto de x = 6,1. Abaixo disso, falta calor competitivo; acima disso, a intensidade pode virar pressa, reclamação ou descontrole."
+    title: "Curva de Yerkes-Dodson — cálculo auditável",
+    html: `
+      <p>A Curva de Yerkes-Dodson representa a relação entre ativação e desempenho. O avatar lê os registros salvos no Diário/Avelitrix nas últimas 24 horas e posiciona o atleta na Curva U invertida. O cálculo parte do que foi preenchido nos módulos Caminho do Ponto, Radar do Ponto, Vantagem Emocional e O que fiz bem hoje.</p>
+      <h4>Fórmulas</h4>
+      <pre class="info-formula">x = 5 + A + E + P + R + C - M
+x = min(10, max(0, x))
+f(x) = -0,19(x - 6,1)² + 9,2</pre>
+      <table class="info-table"><thead><tr><th>Parâmetro</th><th>Significado</th><th>Efeito</th></tr></thead><tbody>
+        <tr><td>A</td><td>Ativação ofensiva e dificuldade da bola/situação.</td><td>Soma</td></tr>
+        <tr><td>E</td><td>Erros próprios sob calor competitivo.</td><td>Soma</td></tr>
+        <tr><td>P</td><td>Pressão contextual ou emocional marcada pelo usuário.</td><td>Soma</td></tr>
+        <tr><td>R</td><td>Falha ou queda de recuperação mental. Considera as duas metades da Vantagem Emocional.</td><td>Soma</td></tr>
+        <tr><td>C</td><td>Falha de controle da próxima bola.</td><td>Soma</td></tr>
+        <tr><td>M</td><td>Moderadores positivos: construção, margem, próxima bola clara, protocolos, custo baixo e pontos fortes.</td><td>Subtrai</td></tr>
+      </tbody></table>
+      <h4>Faixas</h4>
+      <table class="info-table"><thead><tr><th>x</th><th>Estado</th><th>Leitura</th></tr></thead><tbody>
+        <tr><td>0,0–4,0</td><td>Frio</td><td>Falta ativação e presença competitiva.</td></tr>
+        <tr><td>4,1–5,4</td><td>Passivo</td><td>Há controle, mas ainda falta assumir o comando.</td></tr>
+        <tr><td>5,5–6,5</td><td>Focado</td><td>Zona ideal: leitura, intenção e controle.</td></tr>
+        <tr><td>6,6–7,2</td><td>Confiante</td><td>Energia competitiva alta e ainda funcional.</td></tr>
+        <tr><td>7,3–8,4</td><td>Tenso</td><td>Calor passou do ponto; acionar protocolo cedo.</td></tr>
+        <tr><td>8,5–10</td><td>Descontrole</td><td>A emoção começou a comandar a decisão.</td></tr>
+      </tbody></table>
+      <h4>Intenção, atividade e qualidade</h4>
+      <table class="info-table"><thead><tr><th>Intenção</th><th>Atividade</th><th>Qualidade boa</th><th>Risco</th></tr></thead><tbody>
+        <tr><td>Defender</td><td>baixa a média</td><td>prudência, tempo e reorganização</td><td>passividade</td></tr>
+        <tr><td>Construir</td><td>média</td><td>clareza, margem, paciência</td><td>ficar morno</td></tr>
+        <tr><td>Acelerar</td><td>média a alta</td><td>coragem com direção</td><td>pressa</td></tr>
+        <tr><td>Finalizar</td><td>alta</td><td>decisão quando a bola permite</td><td>precipitação</td></tr>
+        <tr><td>Sustentar</td><td>média</td><td>continuidade e maturidade</td><td>hesitação</td></tr>
+      </tbody></table>
+      <p><strong>Auditoria:</strong> no card do avatar, cada parcela A, E, P, R, C e M mostra os fatores que vieram dos lançamentos preenchidos.</p>
+    `
   },
   diasAtivos: { title: "Dias ativos", text: "Quantidade de dias do período em que houve pelo menos um registro salvo." },
   treinos: { title: "Treinos", text: "Quantidade de registros marcados como treino dentro do período avaliado." },
   jogos: { title: "Jogos", text: "Quantidade de registros marcados como jogo dentro do período avaliado." },
   moduloMaisUsado: { title: "Módulo mais usado", text: "Módulo com maior número de registros no período." },
   mediaPorDiaAtivo: { title: "Média por dia ativo", text: "Total de registros dividido pela quantidade de dias ativos no período." },
-  rotaTotal: { title: "Registros da Rota", text: "Quantidade de registros do módulo Rota do Ponto no período." },
-  rotaBola: { title: "Bola mais comum", text: "Bola recebida mais marcada nos registros da Rota do Ponto." },
-  rotaIntencao: { title: "Intenção mais usada", text: "Intenção mais marcada na Rota do Ponto: construir, acelerar, finalizar ou defender." },
-  rotaJogada: { title: "Jogada mais usada", text: "Tipo de jogada mais marcado na Rota do Ponto." },
-  rotaLeitura: { title: "Leitura mais comum", text: "Resposta mais frequente no campo de decisão seguinte da Rota do Ponto." },
+  rotaTotal: { title: "Registros do Caminho do Ponto", text: "Quantidade de registros do módulo Caminho do Ponto no período." },
+  rotaBola: { title: "Bola mais comum", text: "Bola recebida mais marcada nos registros do Caminho do Ponto." },
+  rotaIntencao: { title: "Intenção mais usada", text: "Intenção mais marcada no Caminho do Ponto: construir, acelerar, finalizar ou defender." },
+  rotaJogada: { title: "Jogada mais usada", text: "Tipo de jogada mais marcado no Caminho do Ponto." },
+  rotaLeitura: { title: "Leitura mais comum", text: "Resposta mais frequente no campo de decisão seguinte do Caminho do Ponto." },
   rotaProxima: { title: "Próxima bola", text: "Resposta mais frequente sobre ter preparado ou não a próxima bola desejada." },
   radarTotal: { title: "Registros do Radar", text: "Quantidade de registros do Radar do Ponto no período." },
   radarGolpe: { title: "Golpe mais citado", text: "Golpe mais associado aos erros registrados no Radar do Ponto." },
@@ -1612,12 +1787,44 @@ function infoButton(key) {
   return `<button class="info-btn" type="button" data-info="${key}" aria-label="Mais informações">i</button>`;
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function currentCurveAuditHtml() {
+  const result = calculateCurveUAvatar();
+  if (result.x === null) return `<h4>Cálculo atual</h4><p>Sem registros nas últimas 24 horas.</p>`;
+  const comp = result.components || {};
+  const details = result.details || {};
+  const rows = ["A", "E", "P", "R", "C", "M"].map((key) => {
+    const fatores = details[key]?.fatores || [];
+    return `<tr><td><strong>${key}</strong></td><td>${Number(comp[key] || 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}</td><td>${fatores.length ? fatores.map(escapeHtml).join("<br>") : "—"}</td></tr>`;
+  }).join("");
+  return `
+    <h4>Cálculo atual pelas últimas 24h</h4>
+    <pre class="info-formula">x = 5 + ${comp.A} + ${comp.E} + ${comp.P} + ${comp.R} + ${comp.C} - ${comp.M}
+x = ${result.x.toFixed(2)}
+f(x) = ${result.fx.toFixed(2)}</pre>
+    <table class="info-table"><thead><tr><th>Parcela</th><th>Valor</th><th>Como os lançamentos contribuíram</th></tr></thead><tbody>${rows}</tbody></table>
+  `;
+}
+
 function showInfo(key) {
   const data = metricInfo[key];
   if (!data) return;
   const modal = $("#infoModal");
+  const body = $("#infoModalText");
   $("#infoModalTitle").textContent = data.title;
-  $("#infoModalText").textContent = data.text;
+  if (data.html) {
+    body.innerHTML = data.html + (key === "avatar-curva-u" ? currentCurveAuditHtml() : "");
+  } else {
+    body.textContent = data.text;
+  }
   modal.classList.remove("hidden");
 }
 
@@ -1651,7 +1858,7 @@ function renderModuleDistribution(metrics) {
   const el = $("#moduleDistribution");
   if (!el) return;
   const total = Math.max(1, metrics.geral.totalRegistros);
-  const labels = { rota: "Rota do Ponto", radar: "Radar do Ponto", protocolos: "Vantagem Emocional", bemHoje: "O que fiz bem hoje" };
+  const labels = { rota: "Caminho do Ponto", radar: "Radar do Ponto", protocolos: "Vantagem Emocional", bemHoje: "O que fiz bem hoje" };
   const items = Object.entries(metrics.geral.porModulo || {});
   if (!items.length) {
     el.innerHTML = '<p class="muted">Sem registros no período.</p>';
@@ -1924,6 +2131,73 @@ async function exportPeriodPdf() {
   }
 }
 
+function collectDocumentCss() {
+  let css = "";
+  for (const sheet of Array.from(document.styleSheets)) {
+    try {
+      const rules = sheet.cssRules || [];
+      for (const rule of Array.from(rules)) css += `${rule.cssText}
+`;
+    } catch (error) {
+      // ignora folhas externas/bloqueadas
+    }
+  }
+  return css;
+}
+
+function downloadBlob(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 500);
+}
+
+function exportPeriodHtml() {
+  const report = $("#periodReport");
+  if (!report) return;
+  const metrics = buildPeriodMetrics();
+  const clone = report.cloneNode(true);
+  clone.id = "periodReportHtmlClone";
+  clone.querySelectorAll("button").forEach((button) => button.remove());
+  const css = collectDocumentCss();
+  const exportCss = `
+    body{margin:0;background:#f8fbfa;color:#142023;font-family:Inter,Segoe UI,Arial,sans-serif;}
+    .page{max-width:1180px;margin:0 auto;padding:20px 22px 32px;}
+    .export-header{border-bottom:2px solid #a8b7b6;padding-bottom:10px;margin-bottom:16px;}
+    .export-header h1{font-size:28px;margin:0;color:#142023;}
+    .export-header p{margin:8px 0 0;font-weight:800;color:#31515a;}
+    .period-export-html .period-report,.period-export-html .metrics-panel,.period-export-html .report-card,.period-export-html .metric-stat,.period-export-html .daily-type-bar,.period-export-html .bar-list-item,.period-export-html .metric-list-item{background:#f3f8f6 !important;color:#142023 !important;border-color:#d7e1df !important;box-shadow:none !important;}
+    .period-export-html .eyebrow,.period-export-html .muted,.period-export-html .metric-list-item small,.period-export-html .metric-stat span,.period-export-html .evolution-legend,.period-export-html .chart-caption{color:#637879 !important;}
+    .period-export-html h2,.period-export-html h3,.period-export-html h4,.period-export-html strong,.period-export-html b,.period-export-html p,.period-export-html span,.period-export-html div,.period-export-html li{color:inherit;}
+    .period-export-html .info-btn,.period-export-html .metrics-actions,.period-export-html .period-controls{display:none !important;}
+    .period-export-html .report-grid,.period-export-html .metric-card-grid{gap:12px;}
+    @media print{body{background:#fff}.page{max-width:none;padding:12mm}}
+  `;
+  const title = `Avelitrix • Relatório do período • ${metrics.periodo.inicio} a ${metrics.periodo.fim}`;
+  const html = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${title}</title>
+<style>${css}
+${exportCss}</style>
+</head>
+<body>
+<main class="page period-export-html">
+  <header class="export-header">
+    <h1>Avelitrix — Relatório do período</h1>
+    <p>${formatDateBR(metrics.periodo.inicio)} a ${formatDateBR(metrics.periodo.fim)}</p>
+  </header>
+  ${clone.outerHTML}
+</main>
+</body>
+</html>`;
+  downloadBlob(`avelitrix-relatorio-${metrics.periodo.inicio}-${metrics.periodo.fim}.html`, html, "text/html;charset=utf-8");
+}
+
 function setupMetricsControls() {
   const start = $("#metricsStartDate");
   const end = $("#metricsEndDate");
@@ -1947,6 +2221,7 @@ function setupMetricsControls() {
     downloadJson(`avelitrix-backup-completo-${todayISO()}.json`, { geradoEm: new Date().toISOString(), registros: AvelitrixStore.all() });
   });
   $("#exportPeriodPdfBtn")?.addEventListener("click", exportPeriodPdf);
+  $("#exportPeriodHtmlBtn")?.addEventListener("click", exportPeriodHtml);
   renderMetrics();
 }
 
@@ -2261,7 +2536,7 @@ bootAvelitrix();
 if(window.__avelitrixEarlyDebugLog) window.__avelitrixEarlyDebugLog("ok","bootAvelitrix retornou");
 
 if ("caches" in window) {
-  caches.keys().then((keys) => keys.filter((key) => /^avelitrix-diario-v/.test(key) && key !== "avelitrix-diario-v6-6-safe-layout-mobile").forEach((key) => caches.delete(key))).catch(() => null);
+  caches.keys().then((keys) => keys.filter((key) => /^avelitrix-diario-v/.test(key) && key !== "avelitrix-diario-v6-8-html-avatar").forEach((key) => caches.delete(key))).catch(() => null);
 }
 
 if ("serviceWorker" in navigator) {
@@ -2271,6 +2546,6 @@ if ("serviceWorker" in navigator) {
       AvelitrixDebug.warn("debug ativo: não vou registrar service worker neste carregamento");
       return;
     }
-    navigator.serviceWorker.register("./service-worker.js?v=6-6-safe-layout-mobile").catch(() => null);
+    navigator.serviceWorker.register("./service-worker.js?v=6-8-html-avatar").catch(() => null);
   });
 }
